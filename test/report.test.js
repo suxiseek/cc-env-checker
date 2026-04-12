@@ -119,7 +119,7 @@ test('renderHumanReport prints recommended actions with priority labels', () => 
         suggestion: 'Optional review',
       },
     ],
-  }, { t: translator.t });
+  }, { t: translator.t, lang: 'en' });
 
   const plain = output.replaceAll(STRIP_ANSI_PATTERN, '');
   assert.match(plain, /\[fix now\] Fix DNS now/i);
@@ -167,10 +167,38 @@ test('renderHumanReport adds ansi colors and status symbols in human output', ()
       },
     ],
     recommendedActions: [],
-  }, { t: translator.t });
+  }, { t: translator.t, lang: 'en' });
 
   assert.match(output, /\u001b\[/);
   const plain = output.replaceAll(STRIP_ANSI_PATTERN, '');
   assert.match(plain, /✖ DNS baseline/i);
   assert.match(plain, /▲ PATH consistency/i);
+});
+
+test('renderHumanReport formats generatedAt in a human-readable localized form', () => {
+  const zhTranslator = createTranslator('zh-CN');
+  const enTranslator = createTranslator('en');
+
+  const zhOutput = renderHumanReport({
+    generatedAt: '2026-04-12T09:08:47.416Z',
+    overallRiskLevel: 'low',
+    summary: { moduleCount: 0, checkCount: 0, highRiskCount: 0, mediumRiskCount: 0 },
+    topFindings: [],
+    modules: [],
+    recommendedActions: [],
+  }, { t: zhTranslator.t, lang: 'zh-CN' }).replaceAll(STRIP_ANSI_PATTERN, '');
+
+  const enOutput = renderHumanReport({
+    generatedAt: '2026-04-12T09:08:47.416Z',
+    overallRiskLevel: 'low',
+    summary: { moduleCount: 0, checkCount: 0, highRiskCount: 0, mediumRiskCount: 0 },
+    topFindings: [],
+    modules: [],
+    recommendedActions: [],
+  }, { t: enTranslator.t, lang: 'en' }).replaceAll(STRIP_ANSI_PATTERN, '');
+
+  assert.doesNotMatch(zhOutput, /2026-04-12T09:08:47.416Z/);
+  assert.doesNotMatch(enOutput, /2026-04-12T09:08:47.416Z/);
+  assert.match(zhOutput, /生成时间:/);
+  assert.match(enOutput, /Generated at:/);
 });

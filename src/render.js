@@ -15,6 +15,23 @@ function colorize(text, color) {
   return `${color}${text}${ANSI.reset}`;
 }
 
+function formatGeneratedAt(timestamp, locale) {
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) {
+    return timestamp;
+  }
+
+  return new Intl.DateTimeFormat(locale, {
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).format(date);
+}
+
 function formatPriority(priority, t) {
   return t(`ui.priority.${priority}`);
 }
@@ -100,11 +117,12 @@ function formatCheck(check, verbose, t) {
 export function renderHumanReport(report, options = {}) {
   const verbose = Boolean(options.verbose);
   const t = options.t ?? ((key) => key);
+  const locale = options.lang ?? 'zh-CN';
   const localized = localizeReport(report, t);
   let output = '';
 
   output += line(`${ANSI.bold}${t('ui.overallRisk')}:${ANSI.reset} ${formatRiskLabel(localized.overallRiskLevel, t)}`);
-  output += line(`${colorize(`${t('ui.generatedAt')}:`, ANSI.gray)} ${localized.generatedAt}`);
+  output += line(`${colorize(`${t('ui.generatedAt')}:`, ANSI.gray)} ${formatGeneratedAt(localized.generatedAt, locale)}`);
   output += line(
     t('ui.modulesChecked', localized.summary),
   );
