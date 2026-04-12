@@ -54,6 +54,11 @@ export function buildRecommendedActions(findings, limit = 3) {
     .slice(0, limit)
     .map((finding) => ({
       id: finding.id,
+      priority: finding.riskLevel === 'high' || finding.status === 'fail'
+        ? 'fix_now'
+        : finding.riskLevel === 'medium' || finding.status === 'warn'
+          ? 'review_soon'
+          : 'optional',
       suggestion: finding.suggestion,
     }));
 }

@@ -6,6 +6,7 @@ import { promisify } from 'node:util';
 import { buildCli } from '../src/cli-app.js';
 
 const execFileAsync = promisify(execFile);
+const STRIP_ANSI_PATTERN = /\u001b\[[0-9;]*m/g;
 
 function createModule(id) {
   return {
@@ -44,10 +45,11 @@ test('doctor command runs every module and prints overall risk', async () => {
 
   await cli.run(['doctor']);
 
-  assert.match(writes.join(''), /Running network checks/i);
-  assert.match(writes.join(''), /Overall environment risk: low/i);
-  assert.match(writes.join(''), /Modules checked: 4/i);
-  assert.match(writes.join(''), /Top findings/i);
+  const output = writes.join('').replaceAll(STRIP_ANSI_PATTERN, '');
+  assert.match(output, /Running network checks/i);
+  assert.match(output, /Overall environment risk: low/i);
+  assert.match(output, /Modules checked: 4/i);
+  assert.match(output, /Top findings/i);
 });
 
 test('network command only runs network module', async () => {

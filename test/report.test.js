@@ -3,8 +3,12 @@ import assert from 'node:assert/strict';
 
 import {
   aggregateOverallRiskLevel,
+  buildRecommendedActions,
   summarizeModule,
 } from '../src/report.js';
+import { renderHumanReport } from '../src/render.js';
+
+const STRIP_ANSI_PATTERN = /\u001b\[[0-9;]*m/g;
 
 test('aggregateOverallRiskLevel returns high when any critical result is high', () => {
   const results = [
@@ -41,4 +45,129 @@ test('summarizeModule marks module warning when a check warns', () => {
 
   assert.equal(moduleResult.status, 'warn');
   assert.equal(moduleResult.riskLevel, 'medium');
+});
+
+test('buildRecommendedActions assigns priority labels from risk and status', () => {
+  const actions = buildRecommendedActions([
+    {
+      id: 'network.dns-baseline',
+      status: 'fail',
+      riskLevel: 'high',
+      suggestion: 'Fix DNS now',
+    },
+    {
+      id: 'runtime.path',
+      status: 'warn',
+      riskLevel: 'medium',
+      suggestion: 'Review PATH soon',
+    },
+    {
+      id: 'config.no-proxy',
+      status: 'pass',
+      riskLevel: 'low',
+      suggestion: 'Optional review',
+    },
+  ], 3);
+
+  assert.deepEqual(actions, [
+    {
+      id: 'network.dns-baseline',
+      priority: 'fix_now',
+      suggestion: 'Fix DNS now',
+    },
+    {
+      id: 'runtime.path',
+      priority: 'review_soon',
+      suggestion: 'Review PATH soon',
+    },
+    {
+      id: 'config.no-proxy',
+      priority: 'optional',
+      suggestion: 'Optional review',
+    },
+  ]);
+});
+
+test('renderHumanReport prints recommended actions with priority labels', () => {
+  const output = renderHumanReport({
+    generatedAt: '2026-04-12T00:00:00.000Z',
+    overallRiskLevel: 'high',
+    summary: {
+      moduleCount: 1,
+      checkCount: 1,
+      highRiskCount: 1,
+      mediumRiskCount: 0,
+    },
+    topFindings: [],
+    modules: [],
+    recommendedActions: [
+      {
+        id: 'network.dns-baseline',
+        priority: 'fix_now',
+        suggestion: 'Fix DNS now',
+      },
+      {
+        id: 'runtime.path',
+        priority: 'review_soon',
+        suggestion: 'Review PATH soon',
+      },
+      {
+        id: 'config.no-proxy',
+        priority: 'optional',
+        suggestion: 'Optional review',
+      },
+    ],
+  });
+
+  const plain = output.replaceAll(STRIP_ANSI_PATTERN, '');
+  assert.match(plain, /\[fix now\] Fix DNS now/i);
+  assert.match(plain, /\[review soon\] Review PATH soon/i);
+  assert.match(plain, /\[optional\] Optional review/i);
+});
+
+test('renderHumanReport adds ansi colors and status symbols in human output', () => {
+  const output = renderHumanReport({
+    generatedAt: '2026-04-12T00:00:00.000Z',
+    overallRiskLevel: 'high',
+    summary: {
+      moduleCount: 1,
+      checkCount: 2,
+      highRiskCount: 1,
+      mediumRiskCount: 1,
+    },
+    topFindings: [
+      {
+        title: 'DNS baseline',
+        summary: 'One or more target hosts could not be resolved',
+      },
+    ],
+    modules: [
+      {
+        title: 'Network',
+        riskLevel: 'high',
+        checks: [
+          {
+            title: 'DNS baseline',
+            status: 'fail',
+            riskLevel: 'high',
+            summary: 'One or more target hosts could not be resolved',
+            details: [],
+          },
+          {
+            title: 'PATH consistency',
+            status: 'warn',
+            riskLevel: 'medium',
+            summary: 'PATH contains duplicated entries',
+            details: [],
+          },
+        ],
+      },
+    ],
+    recommendedActions: [],
+  });
+
+  assert.match(output, /\u001b\[/);
+  const plain = output.replaceAll(STRIP_ANSI_PATTERN, '');
+  assert.match(plain, /✖ DNS baseline/i);
+  assert.match(plain, /▲ PATH consistency/i);
 });
