@@ -60,5 +60,7 @@ export function buildRecommendedActions(findings, limit = 3) {
           ? 'review_soon'
           : 'optional',
       suggestion: finding.suggestion,
+      ...(finding.suggestionKey ? { suggestionKey: finding.suggestionKey } : {}),
+      ...(finding.messageParams ? { messageParams: finding.messageParams } : {}),
     }));
 }

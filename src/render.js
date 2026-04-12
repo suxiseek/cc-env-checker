@@ -7,7 +7,6 @@ const ANSI = {
   red: '\u001b[31m',
   yellow: '\u001b[33m',
   green: '\u001b[32m',
-  blue: '\u001b[34m',
   gray: '\u001b[90m',
   bold: '\u001b[1m',
 };
@@ -16,15 +15,8 @@ function colorize(text, color) {
   return `${color}${text}${ANSI.reset}`;
 }
 
-function formatPriority(priority) {
-  switch (priority) {
-    case 'fix_now':
-      return 'fix now';
-    case 'review_soon':
-      return 'review soon';
-    default:
-      return 'optional';
-  }
+function formatPriority(priority, t) {
+  return t(`ui.priority.${priority}`);
 }
 
 function formatStatusSymbol(status) {
@@ -40,32 +32,65 @@ function formatStatusSymbol(status) {
   }
 }
 
-function formatRiskLabel(riskLevel) {
+function formatRiskLabel(riskLevel, t) {
+  const label = t(`risk.${riskLevel}`);
   switch (riskLevel) {
     case 'high':
-      return colorize(riskLevel, ANSI.red);
+      return colorize(label, ANSI.red);
     case 'medium':
-      return colorize(riskLevel, ANSI.yellow);
+      return colorize(label, ANSI.yellow);
     case 'unknown':
-      return colorize(riskLevel, ANSI.gray);
+      return colorize(label, ANSI.gray);
     default:
-      return colorize(riskLevel, ANSI.green);
+      return colorize(label, ANSI.green);
   }
 }
 
-function formatCheck(check, verbose) {
+function localizeMessage(key, fallback, params, t) {
+  if (key) {
+    return t(key, params);
+  }
+  return fallback ?? '';
+}
+
+function localizeCheck(check, t) {
+  return {
+    ...check,
+    title: localizeMessage(check.titleKey, check.title, check.messageParams, t),
+    summary: localizeMessage(check.summaryKey, check.summary, check.messageParams, t),
+    suggestion: localizeMessage(check.suggestionKey, check.suggestion, check.messageParams, t),
+  };
+}
+
+function localizeReport(report, t) {
+  return {
+    ...report,
+    modules: report.modules.map((module) => ({
+      ...module,
+      title: localizeMessage(module.titleKey, module.title, {}, t),
+      checks: module.checks.map((check) => localizeCheck(check, t)),
+    })),
+    topFindings: report.topFindings.map((check) => localizeCheck(check, t)),
+    recommendedActions: report.recommendedActions.map((action) => ({
+      ...action,
+      suggestion: localizeMessage(action.suggestionKey, action.suggestion, action.messageParams, t),
+    })),
+  };
+}
+
+function formatCheck(check, verbose, t) {
   const prefix = `${formatStatusSymbol(check.status)} ${check.title}`;
   let output = line(`${prefix}: ${check.summary}`);
 
   if (verbose) {
-    output += line(`  risk: ${formatRiskLabel(check.riskLevel)}`);
-    output += line(`  evidence: ${check.evidenceType}`);
-    output += line(`  source: ${check.source}`);
+    output += line(`  ${t('ui.detail.risk')}: ${formatRiskLabel(check.riskLevel, t)}`);
+    output += line(`  ${t('ui.detail.evidence')}: ${check.evidenceType}`);
+    output += line(`  ${t('ui.detail.source')}: ${check.source}`);
     for (const detail of check.details) {
       output += line(`  - ${detail}`);
     }
     if (check.suggestion) {
-      output += line(`  suggestion: ${check.suggestion}`);
+      output += line(`  ${t('ui.detail.suggestion')}: ${check.suggestion}`);
     }
   }
 
@@ -74,43 +99,46 @@ function formatCheck(check, verbose) {
 
 export function renderHumanReport(report, options = {}) {
   const verbose = Boolean(options.verbose);
+  const t = options.t ?? ((key) => key);
+  const localized = localizeReport(report, t);
   let output = '';
 
-  output += line(`${ANSI.bold}Overall environment risk:${ANSI.reset} ${formatRiskLabel(report.overallRiskLevel)}`);
-  output += line(`${colorize('Generated at:', ANSI.gray)} ${report.generatedAt}`);
+  output += line(`${ANSI.bold}${t('ui.overallRisk')}:${ANSI.reset} ${formatRiskLabel(localized.overallRiskLevel, t)}`);
+  output += line(`${colorize(`${t('ui.generatedAt')}:`, ANSI.gray)} ${localized.generatedAt}`);
   output += line(
-    `Modules checked: ${report.summary.moduleCount} | Checks: ${report.summary.checkCount} | High: ${report.summary.highRiskCount} | Medium: ${report.summary.mediumRiskCount}`,
+    t('ui.modulesChecked', localized.summary),
   );
   output += line();
 
-  output += line(`${ANSI.bold}Top findings:${ANSI.reset}`);
-  if (report.topFindings.length) {
-    for (const finding of report.topFindings.slice(0, 3)) {
+  output += line(`${ANSI.bold}${t('ui.topFindings')}:${ANSI.reset}`);
+  if (localized.topFindings.length) {
+    for (const finding of localized.topFindings.slice(0, 3)) {
       output += line(`- ${finding.title}: ${finding.summary}`);
     }
   } else {
-    output += line('- No significant findings.');
+    output += line(`- ${t('ui.noFindings')}`);
   }
   output += line();
 
-  for (const module of report.modules) {
-    output += line(`${ANSI.bold}${module.title}${ANSI.reset} (${formatRiskLabel(module.riskLevel)})`);
+  for (const module of localized.modules) {
+    output += line(`${ANSI.bold}${module.title}${ANSI.reset} (${formatRiskLabel(module.riskLevel, t)})`);
     for (const check of module.checks) {
-      output += formatCheck(check, verbose);
+      output += formatCheck(check, verbose, t);
     }
     output += line();
   }
 
-  if (report.recommendedActions.length) {
-    output += line(`${ANSI.bold}Recommended actions:${ANSI.reset}`);
-    for (const action of report.recommendedActions) {
-      output += line(`- [${formatPriority(action.priority)}] ${action.suggestion}`);
+  if (localized.recommendedActions.length) {
+    output += line(`${ANSI.bold}${t('ui.recommendedActions')}:${ANSI.reset}`);
+    for (const action of localized.recommendedActions) {
+      output += line(`- [${formatPriority(action.priority, t)}] ${action.suggestion}`);
     }
   }
 
   return output;
 }
 
-export function renderJsonReport(report) {
-  return JSON.stringify(report, null, 2);
+export function renderJsonReport(report, options = {}) {
+  const t = options.t ?? ((key) => key);
+  return JSON.stringify(localizeReport(report, t), null, 2);
 }

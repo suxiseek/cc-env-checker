@@ -19,40 +19,40 @@ async function checkClaudeConfigPresence() {
 
     return createCheckResult({
       id: 'config.claude-json',
-      title: 'Claude config file',
+      titleKey: 'check.config.json.title',
       status: 'pass',
       riskLevel: 'low',
       evidenceType: 'observed',
       source: 'local',
-      summary: 'Claude config file exists and is valid JSON',
+      summaryKey: 'check.config.json.summary.pass',
       details,
-      suggestion: 'No action needed.',
+      suggestionKey: 'check.common.noAction',
     });
   } catch (error) {
     if (error.code === 'ENOENT') {
       return createCheckResult({
         id: 'config.claude-json',
-        title: 'Claude config file',
+        titleKey: 'check.config.json.title',
         status: 'warn',
         riskLevel: 'medium',
         evidenceType: 'observed',
         source: 'local',
-        summary: 'Claude config file was not found',
+        summaryKey: 'check.config.json.summary.missing',
         details: [`path=${CLAUDE_CONFIG_PATH}`],
-        suggestion: 'Run Claude Code once to generate config, or verify you are using the expected user profile.',
+        suggestionKey: 'check.config.json.suggestion.missing',
       });
     }
 
     return createCheckResult({
       id: 'config.claude-json',
-      title: 'Claude config file',
+      titleKey: 'check.config.json.title',
       status: 'fail',
       riskLevel: 'high',
       evidenceType: 'observed',
       source: 'local',
-      summary: 'Claude config file exists but cannot be parsed',
+      summaryKey: 'check.config.json.summary.fail',
       details: [error.message],
-      suggestion: 'Repair or recreate the config file before relying on this environment.',
+      suggestionKey: 'check.config.json.suggestion.fail',
     });
   }
 }
@@ -63,54 +63,54 @@ async function checkClaudeDirectory() {
     if (!stat.isDirectory()) {
       return createCheckResult({
         id: 'config.claude-dir',
-        title: 'Claude data directory',
+        titleKey: 'check.config.dir.title',
         status: 'fail',
         riskLevel: 'high',
         evidenceType: 'observed',
         source: 'local',
-        summary: 'The Claude data path exists but is not a directory',
+        summaryKey: 'check.config.dir.summary.invalid',
         details: [`path=${CLAUDE_DIR_PATH}`],
-        suggestion: 'Remove the invalid path and allow Claude Code to recreate its data directory.',
+        suggestionKey: 'check.config.dir.suggestion.invalid',
       });
     }
 
     const entries = await fs.readdir(CLAUDE_DIR_PATH);
     return createCheckResult({
       id: 'config.claude-dir',
-      title: 'Claude data directory',
+      titleKey: 'check.config.dir.title',
       status: 'pass',
       riskLevel: 'low',
       evidenceType: 'observed',
       source: 'local',
-      summary: 'Claude data directory is present',
+      summaryKey: 'check.config.dir.summary.pass',
       details: [`path=${CLAUDE_DIR_PATH}`, `entries=${entries.length}`],
-      suggestion: 'No action needed.',
+      suggestionKey: 'check.common.noAction',
     });
   } catch (error) {
     if (error.code === 'ENOENT') {
       return createCheckResult({
         id: 'config.claude-dir',
-        title: 'Claude data directory',
+        titleKey: 'check.config.dir.title',
         status: 'warn',
         riskLevel: 'medium',
         evidenceType: 'observed',
         source: 'local',
-        summary: 'Claude data directory was not found',
+        summaryKey: 'check.config.dir.summary.missing',
         details: [`path=${CLAUDE_DIR_PATH}`],
-        suggestion: 'Run Claude Code at least once to initialize user data.',
+        suggestionKey: 'check.config.dir.suggestion.missing',
       });
     }
 
     return createCheckResult({
       id: 'config.claude-dir',
-      title: 'Claude data directory',
+      titleKey: 'check.config.dir.title',
       status: 'fail',
       riskLevel: 'high',
       evidenceType: 'observed',
       source: 'local',
-      summary: 'Claude data directory could not be inspected',
+      summaryKey: 'check.config.dir.summary.fail',
       details: [error.message],
-      suggestion: 'Review permissions and user directory health.',
+      suggestionKey: 'check.config.dir.suggestion.fail',
     });
   }
 }
@@ -121,14 +121,14 @@ function checkProxyNoProxyRelationship() {
   if (!noProxy) {
     return createCheckResult({
       id: 'config.no-proxy',
-      title: 'NO_PROXY configuration',
+      titleKey: 'check.config.noProxy.title',
       status: 'pass',
       riskLevel: 'low',
       evidenceType: 'observed',
       source: 'local',
-      summary: 'NO_PROXY is not set',
+      summaryKey: 'check.config.noProxy.summary.unset',
       details: ['NO_PROXY=unset'],
-      suggestion: 'No action needed unless your environment requires proxy bypass rules.',
+      suggestionKey: 'check.config.noProxy.suggestion.unset',
     });
   }
 
@@ -137,33 +137,33 @@ function checkProxyNoProxyRelationship() {
   if (!entries.length) {
     return createCheckResult({
       id: 'config.no-proxy',
-      title: 'NO_PROXY configuration',
+      titleKey: 'check.config.noProxy.title',
       status: 'warn',
       riskLevel: 'medium',
       evidenceType: 'observed',
       source: 'local',
-      summary: 'NO_PROXY is set but empty after parsing',
+      summaryKey: 'check.config.noProxy.summary.empty',
       details: [`NO_PROXY=${noProxy}`],
-      suggestion: 'Clean up NO_PROXY to avoid ambiguous proxy bypass behavior.',
+      suggestionKey: 'check.config.noProxy.suggestion.empty',
     });
   }
 
   return createCheckResult({
     id: 'config.no-proxy',
-    title: 'NO_PROXY configuration',
+    titleKey: 'check.config.noProxy.title',
     status: 'pass',
     riskLevel: 'low',
     evidenceType: 'observed',
     source: 'local',
-    summary: 'NO_PROXY contains explicit bypass rules',
+    summaryKey: 'check.config.noProxy.summary.pass',
     details: entries.slice(0, 5).map((entry) => `entry=${entry}`),
-    suggestion: 'Verify the bypass list still matches your network design.',
+    suggestionKey: 'check.config.noProxy.suggestion.pass',
   });
 }
 
 export const configModule = {
   id: 'config',
-  title: 'Config',
+  titleKey: 'module.config',
   async run() {
     return [
       await checkClaudeConfigPresence(),

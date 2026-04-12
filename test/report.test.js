@@ -7,6 +7,7 @@ import {
   summarizeModule,
 } from '../src/report.js';
 import { renderHumanReport } from '../src/render.js';
+import { createTranslator } from '../src/i18n.js';
 
 const STRIP_ANSI_PATTERN = /\u001b\[[0-9;]*m/g;
 
@@ -89,6 +90,7 @@ test('buildRecommendedActions assigns priority labels from risk and status', () 
 });
 
 test('renderHumanReport prints recommended actions with priority labels', () => {
+  const translator = createTranslator('en');
   const output = renderHumanReport({
     generatedAt: '2026-04-12T00:00:00.000Z',
     overallRiskLevel: 'high',
@@ -117,7 +119,7 @@ test('renderHumanReport prints recommended actions with priority labels', () => 
         suggestion: 'Optional review',
       },
     ],
-  });
+  }, { t: translator.t });
 
   const plain = output.replaceAll(STRIP_ANSI_PATTERN, '');
   assert.match(plain, /\[fix now\] Fix DNS now/i);
@@ -126,6 +128,7 @@ test('renderHumanReport prints recommended actions with priority labels', () => 
 });
 
 test('renderHumanReport adds ansi colors and status symbols in human output', () => {
+  const translator = createTranslator('en');
   const output = renderHumanReport({
     generatedAt: '2026-04-12T00:00:00.000Z',
     overallRiskLevel: 'high',
@@ -164,7 +167,7 @@ test('renderHumanReport adds ansi colors and status symbols in human output', ()
       },
     ],
     recommendedActions: [],
-  });
+  }, { t: translator.t });
 
   assert.match(output, /\u001b\[/);
   const plain = output.replaceAll(STRIP_ANSI_PATTERN, '');

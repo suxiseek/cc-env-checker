@@ -6,27 +6,27 @@ async function checkClaudeBinary() {
   if (!versionResult.ok) {
     return createCheckResult({
       id: 'install.claude-binary',
-      title: 'Claude Code binary',
+      titleKey: 'check.install.binary.title',
       status: 'fail',
       riskLevel: 'high',
       evidenceType: 'observed',
       source: 'local',
-      summary: 'Claude Code CLI is not available from the current shell',
+      summaryKey: 'check.install.binary.summary.fail',
       details: [versionResult.message],
-      suggestion: 'Install Claude Code CLI and ensure the `claude` command is on PATH.',
+      suggestionKey: 'check.install.binary.suggestion.fail',
     });
   }
 
   return createCheckResult({
     id: 'install.claude-binary',
-    title: 'Claude Code binary',
+    titleKey: 'check.install.binary.title',
     status: 'pass',
     riskLevel: 'low',
     evidenceType: 'observed',
     source: 'local',
-    summary: 'Claude Code CLI is available',
+    summaryKey: 'check.install.binary.summary.pass',
     details: [`version=${versionResult.stdout || 'unknown'}`],
-    suggestion: 'No action needed.',
+    suggestionKey: 'check.common.noAction',
   });
 }
 
@@ -36,27 +36,27 @@ async function checkClaudeHelp() {
   if (!helpResult.ok) {
     return createCheckResult({
       id: 'install.claude-help',
-      title: 'Claude Code execution',
+      titleKey: 'check.install.help.title',
       status: 'warn',
       riskLevel: 'medium',
       evidenceType: 'observed',
       source: 'local',
-      summary: 'Claude Code CLI exists but help output failed',
+      summaryKey: 'check.install.help.summary.warn',
       details: [helpResult.message],
-      suggestion: 'Reinstall Claude Code CLI or inspect the current installation for corruption.',
+      suggestionKey: 'check.install.help.suggestion.warn',
     });
   }
 
   return createCheckResult({
     id: 'install.claude-help',
-    title: 'Claude Code execution',
+    titleKey: 'check.install.help.title',
     status: 'pass',
     riskLevel: 'low',
     evidenceType: 'observed',
     source: 'local',
-    summary: 'Claude Code CLI responds to basic execution',
+    summaryKey: 'check.install.help.summary.pass',
     details: [`output-bytes=${helpResult.stdout.length}`],
-    suggestion: 'No action needed.',
+    suggestionKey: 'check.common.noAction',
   });
 }
 
@@ -66,33 +66,33 @@ async function checkNpxFallback() {
   if (!npxResult.ok) {
     return createCheckResult({
       id: 'install.npx-fallback',
-      title: 'NPX fallback',
+      titleKey: 'check.install.npx.title',
       status: 'warn',
       riskLevel: 'medium',
       evidenceType: 'observed',
       source: 'local',
-      summary: 'NPX fallback is not currently usable',
+      summaryKey: 'check.install.npx.summary.warn',
       details: [npxResult.message],
-      suggestion: 'If you rely on npx-based execution, verify your npm installation and package availability.',
+      suggestionKey: 'check.install.npx.suggestion.warn',
     });
   }
 
   return createCheckResult({
     id: 'install.npx-fallback',
-    title: 'NPX fallback',
+    titleKey: 'check.install.npx.title',
     status: 'pass',
     riskLevel: 'low',
     evidenceType: 'observed',
     source: 'local',
-    summary: 'NPX fallback can resolve Claude Code CLI',
+    summaryKey: 'check.install.npx.summary.pass',
     details: [`version=${npxResult.stdout || 'unknown'}`],
-    suggestion: 'No action needed.',
+    suggestionKey: 'check.common.noAction',
   });
 }
 
 export const installModule = {
   id: 'install',
-  title: 'Install',
+  titleKey: 'module.install',
   async run() {
     return [
       await checkClaudeBinary(),

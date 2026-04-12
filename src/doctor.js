@@ -9,12 +9,14 @@ export async function createDoctorReport({ modules, context, onProgress }) {
       type: 'module:start',
       moduleId: module.id,
       title: module.title,
+      ...(module.titleKey ? { titleKey: module.titleKey } : {}),
     });
     const checks = await module.run(context);
     const moduleSummary = summarizeModule(module.id, checks);
     moduleReports.push({
       id: module.id,
       title: module.title,
+      titleKey: module.titleKey,
       ...moduleSummary,
     });
     allChecks.push(...checks);
@@ -22,6 +24,7 @@ export async function createDoctorReport({ modules, context, onProgress }) {
       type: 'module:finish',
       moduleId: module.id,
       title: module.title,
+      ...(module.titleKey ? { titleKey: module.titleKey } : {}),
       riskLevel: moduleSummary.riskLevel,
       status: moduleSummary.status,
     });

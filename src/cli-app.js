@@ -1,4 +1,5 @@
 import { createDoctorReport } from './doctor.js';
+import { createTranslator, resolveLocale } from './i18n.js';
 import { defaultModules, selectModules } from './modules.js';
 import { renderHumanReport, renderJsonReport } from './render.js';
 
@@ -8,6 +9,7 @@ function normalizeArgs(argv) {
     json: false,
     remote: true,
     timeoutMs: 4000,
+    lang: undefined,
   };
   const positionals = [];
 
@@ -33,6 +35,14 @@ function normalizeArgs(argv) {
       }
       continue;
     }
+    if (arg === '--lang') {
+      const next = argv[index + 1];
+      if (next) {
+        flags.lang = next;
+        index += 1;
+      }
+      continue;
+    }
     positionals.push(arg);
   }
 
@@ -49,6 +59,8 @@ export function buildCli({
   return {
     async run(argv = []) {
       const { command, flags } = normalizeArgs(argv);
+      const translator = createTranslator(resolveLocale(flags.lang));
+      flags.lang = translator.locale;
       const selectedModules = selectModules(
         modules,
         command === 'report' ? undefined : command,
@@ -68,14 +80,14 @@ export function buildCli({
           }
 
           if (event.type === 'module:start') {
-            stdout.write(`Running ${event.moduleId} checks...\n`);
+            stdout.write(`${translator.t('ui.progress.runningChecks', { moduleId: translator.t(`module.${event.moduleId}`) })}\n`);
           }
         },
       });
 
       const payload = flags.json || command === 'report'
-        ? renderJsonReport(report)
-        : renderHumanReport(report, flags);
+        ? renderJsonReport(report, { ...flags, t: translator.t })
+        : renderHumanReport(report, { ...flags, t: translator.t });
 
       stdout.write(payload);
       if (!payload.endsWith('\n')) {

@@ -12,13 +12,13 @@ const TARGET_HOSTS = ['api.anthropic.com', 'console.anthropic.com'];
 function createRemoteDisabledCheck(id, title, suggestion) {
   return createCheckResult({
     id,
-    title,
+    titleKey: title,
     status: 'skip',
     riskLevel: 'unknown',
     evidenceType: 'unknown',
     source: 'remote',
-    summary: 'Remote checks are disabled',
-    suggestion,
+    summaryKey: 'check.network.remoteDisabled',
+    suggestionKey: suggestion,
   });
 }
 
@@ -26,8 +26,8 @@ async function checkConnectivity(context, fetchJson) {
   if (!context.remote) {
     return createRemoteDisabledCheck(
       'network.connectivity',
-      'Network connectivity',
-      'Run without --no-remote to include live network checks.',
+      'check.network.connectivity.title',
+      'check.network.connectivity.suggestion.disabled',
     );
   }
 
@@ -35,27 +35,27 @@ async function checkConnectivity(context, fetchJson) {
   if (!ipResult.ok || !ipResult.data?.ip) {
     return createCheckResult({
       id: 'network.connectivity',
-      title: 'Network connectivity',
+      titleKey: 'check.network.connectivity.title',
       status: 'fail',
       riskLevel: 'high',
       evidenceType: 'observed',
       source: 'remote',
-      summary: 'Unable to complete the outbound connectivity probe',
+      summaryKey: 'check.network.connectivity.summary.fail',
       details: [ipResult.error ?? `status=${ipResult.status}`],
-      suggestion: 'Check your outbound connectivity, proxy settings, and DNS resolution.',
+      suggestionKey: 'check.network.connectivity.suggestion.fail',
     });
   }
 
   return createCheckResult({
     id: 'network.connectivity',
-    title: 'Network connectivity',
+    titleKey: 'check.network.connectivity.title',
     status: 'pass',
     riskLevel: 'low',
     evidenceType: 'observed',
     source: 'remote',
-    summary: 'Outbound connectivity probe completed successfully',
+    summaryKey: 'check.network.connectivity.summary.pass',
     details: [`ip=${ipResult.data.ip}`],
-    suggestion: 'No action needed.',
+    suggestionKey: 'check.common.noAction',
   });
 }
 
@@ -63,8 +63,8 @@ async function checkEgressProfile(context, fetchJson) {
   if (!context.remote) {
     return createRemoteDisabledCheck(
       'network.egress-profile',
-      'Egress profile',
-      'Run without --no-remote to include region and ASN hints.',
+      'check.network.egress.title',
+      'check.network.egress.suggestion.disabled',
     );
   }
 
@@ -72,14 +72,14 @@ async function checkEgressProfile(context, fetchJson) {
   if (!ipResult.ok || !ipResult.data?.ip) {
     return createCheckResult({
       id: 'network.egress-profile',
-      title: 'Egress profile',
+      titleKey: 'check.network.egress.title',
       status: 'warn',
       riskLevel: 'medium',
       evidenceType: 'observed',
       source: 'remote',
-      summary: 'Egress profile could not be determined because the IP probe failed',
+      summaryKey: 'check.network.egress.summary.fail',
       details: [ipResult.error ?? `status=${ipResult.status}`],
-      suggestion: 'Restore outbound connectivity before relying on region or ASN hints.',
+      suggestionKey: 'check.network.egress.suggestion.fail',
     });
   }
 
@@ -95,27 +95,27 @@ async function checkEgressProfile(context, fetchJson) {
   } else {
     return createCheckResult({
       id: 'network.egress-profile',
-      title: 'Egress profile',
+      titleKey: 'check.network.egress.title',
       status: 'warn',
       riskLevel: 'medium',
       evidenceType: 'observed',
       source: 'remote',
-      summary: 'Public IP was detected, but geographic and ASN hints were unavailable',
+      summaryKey: 'check.network.egress.summary.partial',
       details,
-      suggestion: 'Retry the egress profile check to confirm region and ASN metadata.',
+      suggestionKey: 'check.network.egress.suggestion.partial',
     });
   }
 
   return createCheckResult({
     id: 'network.egress-profile',
-    title: 'Egress profile',
+    titleKey: 'check.network.egress.title',
     status: 'pass',
     riskLevel: 'low',
     evidenceType: 'observed',
     source: 'remote',
-    summary: 'Public IP, region, and ASN hints were collected successfully',
+    summaryKey: 'check.network.egress.summary.pass',
     details,
-    suggestion: 'Review the exposed country and ASN values to confirm they match your expectation.',
+    suggestionKey: 'check.network.egress.suggestion.pass',
   });
 }
 
@@ -139,27 +139,27 @@ async function checkDnsBaseline(resolveHost) {
   if (hasFailure) {
     return createCheckResult({
       id: 'network.dns-baseline',
-      title: 'DNS baseline',
+      titleKey: 'check.network.dnsBaseline.title',
       status: 'fail',
       riskLevel: 'high',
       evidenceType: 'observed',
       source: 'mixed',
-      summary: 'One or more target hosts could not be resolved',
+      summaryKey: 'check.network.dnsBaseline.summary.fail',
       details,
-      suggestion: 'Check your DNS servers, proxy DNS behavior, and IPv4/IPv6 network availability.',
+      suggestionKey: 'check.network.dnsBaseline.suggestion.fail',
     });
   }
 
   return createCheckResult({
     id: 'network.dns-baseline',
-    title: 'DNS baseline',
+    titleKey: 'check.network.dnsBaseline.title',
     status: 'pass',
     riskLevel: 'low',
     evidenceType: 'observed',
     source: 'mixed',
-    summary: 'Target hosts resolve successfully',
+    summaryKey: 'check.network.dnsBaseline.summary.pass',
     details,
-    suggestion: 'No action needed.',
+    suggestionKey: 'check.common.noAction',
   });
 }
 
@@ -188,41 +188,41 @@ async function checkDnsFamily(resolveHost) {
   if (knownHostCount === 0) {
     return createCheckResult({
       id: 'network.dns-family',
-      title: 'Address family consistency',
+      titleKey: 'check.network.dnsFamily.title',
       status: 'skip',
       riskLevel: 'unknown',
       evidenceType: 'unknown',
       source: 'mixed',
-      summary: 'Address family consistency could not be assessed because DNS baseline resolution failed',
+      summaryKey: 'check.network.dnsFamily.summary.skip',
       details,
-      suggestion: 'Restore DNS resolution before relying on IPv4 or IPv6 consistency hints.',
+      suggestionKey: 'check.network.dnsFamily.suggestion.skip',
     });
   }
 
   if (partial) {
     return createCheckResult({
       id: 'network.dns-family',
-      title: 'Address family consistency',
+      titleKey: 'check.network.dnsFamily.title',
       status: 'warn',
       riskLevel: 'medium',
       evidenceType: 'observed',
       source: 'mixed',
-      summary: 'Target hosts resolve, but address families are inconsistent',
+      summaryKey: 'check.network.dnsFamily.summary.warn',
       details,
-      suggestion: 'Review IPv4 and IPv6 routing to avoid inconsistent reachability.',
+      suggestionKey: 'check.network.dnsFamily.suggestion.warn',
     });
   }
 
   return createCheckResult({
     id: 'network.dns-family',
-    title: 'Address family consistency',
+    titleKey: 'check.network.dnsFamily.title',
     status: 'pass',
     riskLevel: 'low',
     evidenceType: 'observed',
     source: 'mixed',
-    summary: 'Target hosts resolve on both IPv4 and IPv6',
+    summaryKey: 'check.network.dnsFamily.summary.pass',
     details,
-    suggestion: 'No action needed.',
+    suggestionKey: 'check.common.noAction',
   });
 }
 
@@ -232,14 +232,14 @@ function checkProxyConsistency(proxyEnvSnapshot) {
   if (!details.length) {
     return createCheckResult({
       id: 'network.proxy-env',
-      title: 'Proxy environment',
+      titleKey: 'check.network.proxy.title',
       status: 'pass',
       riskLevel: 'low',
       evidenceType: 'observed',
       source: 'local',
-      summary: 'No proxy environment variables are set',
+      summaryKey: 'check.network.proxy.summary.unset',
       details: ['proxy=unset'],
-      suggestion: 'No action needed if you expect direct network access.',
+      suggestionKey: 'check.network.proxy.suggestion.unset',
     });
   }
 
@@ -249,27 +249,27 @@ function checkProxyConsistency(proxyEnvSnapshot) {
   if (hasHttp !== hasHttps) {
     return createCheckResult({
       id: 'network.proxy-env',
-      title: 'Proxy environment',
+      titleKey: 'check.network.proxy.title',
       status: 'warn',
       riskLevel: 'medium',
       evidenceType: 'observed',
       source: 'local',
-      summary: 'HTTP and HTTPS proxy variables are not aligned',
+      summaryKey: 'check.network.proxy.summary.warn',
       details,
-      suggestion: 'Set both HTTP_PROXY and HTTPS_PROXY consistently, or clear both if not required.',
+      suggestionKey: 'check.network.proxy.suggestion.warn',
     });
   }
 
   return createCheckResult({
     id: 'network.proxy-env',
-    title: 'Proxy environment',
+    titleKey: 'check.network.proxy.title',
     status: 'pass',
     riskLevel: 'low',
     evidenceType: 'observed',
     source: 'local',
-    summary: 'Proxy environment variables are present and aligned',
+    summaryKey: 'check.network.proxy.summary.pass',
     details,
-    suggestion: 'Confirm the proxy endpoints are the ones you intend to use.',
+    suggestionKey: 'check.network.proxy.suggestion.pass',
   });
 }
 
@@ -280,7 +280,7 @@ export function createNetworkModule({
 } = {}) {
   return {
     id: 'network',
-    title: 'Network',
+    titleKey: 'module.network',
     async run(context) {
       return [
         await checkConnectivity(context, fetchJson),

@@ -52,6 +52,21 @@ test('doctor command runs every module and prints overall risk', async () => {
   assert.match(output, /Top findings/i);
 });
 
+test('doctor command supports zh-CN output via --lang override', async () => {
+  const writes = [];
+  const cli = buildCli({
+    modules: [createModule('runtime')],
+    stdout: { write: (chunk) => writes.push(chunk) },
+    stderr: { write: (chunk) => writes.push(chunk) },
+  });
+
+  await cli.run(['doctor', '--lang', 'zh-CN']);
+
+  const output = writes.join('').replaceAll(STRIP_ANSI_PATTERN, '');
+  assert.match(output, /整体环境风险/);
+  assert.match(output, /正在检查 运行时 模块/);
+});
+
 test('network command only runs network module', async () => {
   const writes = [];
   const calls = [];

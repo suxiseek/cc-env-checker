@@ -7,27 +7,27 @@ async function checkNodeRuntime() {
   if (major < 20) {
     return createCheckResult({
       id: 'runtime.node',
-      title: 'Node.js runtime',
+      titleKey: 'check.runtime.node.title',
       status: 'fail',
       riskLevel: 'high',
       evidenceType: 'observed',
       source: 'local',
-      summary: 'Node.js 20 or newer is required',
+      summaryKey: 'check.runtime.node.summary.fail',
       details,
-      suggestion: 'Upgrade Node.js to version 20 or newer.',
+      suggestionKey: 'check.runtime.node.suggestion.fail',
     });
   }
 
   return createCheckResult({
     id: 'runtime.node',
-    title: 'Node.js runtime',
+    titleKey: 'check.runtime.node.title',
     status: 'pass',
     riskLevel: 'low',
     evidenceType: 'observed',
     source: 'local',
-    summary: 'Node.js version is compatible',
+    summaryKey: 'check.runtime.node.summary.pass',
     details,
-    suggestion: 'No action needed.',
+    suggestionKey: 'check.common.noAction',
   });
 }
 
@@ -37,27 +37,27 @@ async function checkNpmAvailability() {
   if (!result.ok) {
     return createCheckResult({
       id: 'runtime.npm',
-      title: 'npm availability',
+      titleKey: 'check.runtime.npm.title',
       status: 'fail',
       riskLevel: 'high',
       evidenceType: 'observed',
       source: 'local',
-      summary: 'npm is not available in the current shell',
+      summaryKey: 'check.runtime.npm.summary.fail',
       details: [result.message],
-      suggestion: 'Install npm or ensure it is available on PATH.',
+      suggestionKey: 'check.runtime.npm.suggestion.fail',
     });
   }
 
   return createCheckResult({
     id: 'runtime.npm',
-    title: 'npm availability',
+    titleKey: 'check.runtime.npm.title',
     status: 'pass',
     riskLevel: 'low',
     evidenceType: 'observed',
     source: 'local',
-    summary: 'npm is available',
+    summaryKey: 'check.runtime.npm.summary.pass',
     details: [`npm=${result.stdout}`],
-    suggestion: 'No action needed.',
+    suggestionKey: 'check.common.noAction',
   });
 }
 
@@ -69,33 +69,33 @@ async function checkPathHealth() {
   if (duplicates.length) {
     return createCheckResult({
       id: 'runtime.path',
-      title: 'PATH consistency',
+      titleKey: 'check.runtime.path.title',
       status: 'warn',
       riskLevel: 'medium',
       evidenceType: 'observed',
       source: 'local',
-      summary: 'PATH contains duplicated entries',
+      summaryKey: 'check.runtime.path.summary.warn',
       details: duplicates.map((entry) => `duplicate=${entry}`),
-      suggestion: 'Clean up duplicated PATH entries to reduce command resolution ambiguity.',
+      suggestionKey: 'check.runtime.path.suggestion.warn',
     });
   }
 
   return createCheckResult({
     id: 'runtime.path',
-    title: 'PATH consistency',
+    titleKey: 'check.runtime.path.title',
     status: 'pass',
     riskLevel: 'low',
     evidenceType: 'observed',
     source: 'local',
-    summary: 'PATH does not contain obvious duplication',
+    summaryKey: 'check.runtime.path.summary.pass',
     details: [`segments=${segments.length}`],
-    suggestion: 'No action needed.',
+    suggestionKey: 'check.common.noAction',
   });
 }
 
 export const runtimeModule = {
   id: 'runtime',
-  title: 'Runtime',
+  titleKey: 'module.runtime',
   async run() {
     return [
       await checkNodeRuntime(),

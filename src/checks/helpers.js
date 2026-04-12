@@ -8,24 +8,32 @@ const execFileAsync = promisify(execFile);
 export function createCheckResult({
   id,
   title,
+  titleKey,
   status,
   riskLevel,
   evidenceType,
   source,
   summary,
+  summaryKey,
   details = [],
   suggestion = '',
+  suggestionKey,
+  messageParams = {},
 }) {
   return {
     id,
     title,
+    titleKey,
     status,
     riskLevel,
     evidenceType,
     source,
     summary,
+    summaryKey,
     details,
     suggestion,
+    suggestionKey,
+    messageParams,
   };
 }
 
