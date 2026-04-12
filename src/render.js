@@ -123,9 +123,7 @@ export function renderHumanReport(report, options = {}) {
 
   output += line(`${ANSI.bold}${t('ui.overallRisk')}:${ANSI.reset} ${formatRiskLabel(localized.overallRiskLevel, t)}`);
   output += line(`${colorize(`${t('ui.generatedAt')}:`, ANSI.gray)} ${formatGeneratedAt(localized.generatedAt, locale)}`);
-  output += line(
-    t('ui.modulesChecked', localized.summary),
-  );
+  output += line(t('ui.modulesChecked', localized.summary));
   output += line();
 
   output += line(`${ANSI.bold}${t('ui.topFindings')}:${ANSI.reset}`);

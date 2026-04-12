@@ -60,36 +60,6 @@ async function checkClaudeHelp() {
   });
 }
 
-async function checkNpxFallback() {
-  const npxResult = await tryExec('npx', ['claude', '--version']);
-
-  if (!npxResult.ok) {
-    return createCheckResult({
-      id: 'install.npx-fallback',
-      titleKey: 'check.install.npx.title',
-      status: 'warn',
-      riskLevel: 'medium',
-      evidenceType: 'observed',
-      source: 'local',
-      summaryKey: 'check.install.npx.summary.warn',
-      details: [npxResult.message],
-      suggestionKey: 'check.install.npx.suggestion.warn',
-    });
-  }
-
-  return createCheckResult({
-    id: 'install.npx-fallback',
-    titleKey: 'check.install.npx.title',
-    status: 'pass',
-    riskLevel: 'low',
-    evidenceType: 'observed',
-    source: 'local',
-    summaryKey: 'check.install.npx.summary.pass',
-    details: [`version=${npxResult.stdout || 'unknown'}`],
-    suggestionKey: 'check.common.noAction',
-  });
-}
-
 export const installModule = {
   id: 'install',
   titleKey: 'module.install',
@@ -97,7 +67,6 @@ export const installModule = {
     return [
       await checkClaudeBinary(),
       await checkClaudeHelp(),
-      await checkNpxFallback(),
     ];
   },
 };

@@ -47,6 +47,13 @@ cc-env-checker network --json
 --timeout     Set remote probe timeout in milliseconds
 ```
 
+## Privacy Note
+
+By default, remote checks may contact third-party services to inspect public IP and network metadata.
+
+- Use `--no-remote` to disable live remote probes.
+- Sensitive local detail lines are intended for `--verbose` output when you need deeper troubleshooting.
+
 ## Risk model
 
 - `low`: no obvious issue or only minor concerns
@@ -67,6 +74,5 @@ npm run pack:check
 
 What still needs to be filled in before a public release:
 
-- `license`
 - `repository`
 - npm account login and package ownership

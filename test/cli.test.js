@@ -50,6 +50,7 @@ test('doctor command runs every module and prints overall risk', async () => {
   assert.match(output, /Overall environment risk: low/i);
   assert.match(output, /Modules checked: 4/i);
   assert.match(output, /Top findings/i);
+  assert.doesNotMatch(output, /path=|hostname=|version=/i);
 });
 
 test('doctor command supports zh-CN output via --lang override', async () => {

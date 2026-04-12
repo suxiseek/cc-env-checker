@@ -202,3 +202,36 @@ test('renderHumanReport formats generatedAt in a human-readable localized form',
   assert.match(zhOutput, /生成时间:/);
   assert.match(enOutput, /Generated at:/);
 });
+
+test('renderHumanReport hides sensitive detail lines unless verbose is enabled', () => {
+  const translator = createTranslator('en');
+  const report = {
+    generatedAt: '2026-04-12T09:08:47.416Z',
+    overallRiskLevel: 'medium',
+    summary: { moduleCount: 1, checkCount: 1, highRiskCount: 0, mediumRiskCount: 1 },
+    topFindings: [],
+    modules: [
+      {
+        title: 'Runtime',
+        riskLevel: 'medium',
+        checks: [
+          {
+            title: 'Node.js runtime',
+            status: 'warn',
+            riskLevel: 'medium',
+            summary: 'Node.js version is compatible',
+            details: ['hostname=MacBook-Pro.local', 'path=/Users/example/.claude.json'],
+            suggestion: 'Review',
+          },
+        ],
+      },
+    ],
+    recommendedActions: [],
+  };
+
+  const normal = renderHumanReport(report, { t: translator.t, lang: 'en' }).replaceAll(STRIP_ANSI_PATTERN, '');
+  const verbose = renderHumanReport(report, { t: translator.t, lang: 'en', verbose: true }).replaceAll(STRIP_ANSI_PATTERN, '');
+
+  assert.doesNotMatch(normal, /hostname=|path=/);
+  assert.match(verbose, /hostname=|path=/);
+});
