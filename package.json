@@ -1,0 +1,19 @@
+{
+  "name": "cc-env-checker",
+  "version": "0.1.0",
+  "description": "Claude Code environment risk checker CLI",
+  "type": "module",
+  "bin": {
+    "cc-env-checker": "./src/cli.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "node ./src/cli.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "cac": "^6.7.14"
+  }
+}

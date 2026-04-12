@@ -1,0 +1,16 @@
+export const RISK_LEVELS = ['low', 'medium', 'high', 'unknown'];
+export const STATUSES = ['pass', 'warn', 'fail', 'skip'];
+
+export const RISK_PRIORITY = {
+  unknown: 0,
+  low: 1,
+  medium: 2,
+  high: 3,
+};
+
+export const STATUS_PRIORITY = {
+  pass: 0,
+  skip: 1,
+  warn: 2,
+  fail: 3,
+};

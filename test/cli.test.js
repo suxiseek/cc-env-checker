@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
+import { buildCli } from '../src/cli-app.js';
+
+const execFileAsync = promisify(execFile);
+
+function createModule(id) {
+  return {
+    id,
+    title: id,
+    async run() {
+      return [
+        {
+          id: `${id}.check`,
+          title: `${id} check`,
+          status: 'pass',
+          riskLevel: 'low',
+          evidenceType: 'observed',
+          source: 'local',
+          summary: `${id} ok`,
+          details: [],
+          suggestion: 'None',
+        },
+      ];
+    },
+  };
+}
+
+test('doctor command runs every module and prints overall risk', async () => {
+  const writes = [];
+  const cli = buildCli({
+    modules: [
+      createModule('network'),
+      createModule('runtime'),
+      createModule('install'),
+      createModule('config'),
+    ],
+    stdout: { write: (chunk) => writes.push(chunk) },
+    stderr: { write: (chunk) => writes.push(chunk) },
+  });
+
+  await cli.run(['doctor']);
+
+  assert.match(writes.join(''), /Overall environment risk: low/i);
+  assert.match(writes.join(''), /network/i);
+  assert.match(writes.join(''), /runtime/i);
+});
+
+test('network command only runs network module', async () => {
+  const writes = [];
+  const calls = [];
+  const cli = buildCli({
+    modules: [
+      {
+        ...createModule('network'),
+        async run() {
+          calls.push('network');
+          return createModule('network').run();
+        },
+      },
+      {
+        ...createModule('runtime'),
+        async run() {
+          calls.push('runtime');
+          return createModule('runtime').run();
+        },
+      },
+    ],
+    stdout: { write: (chunk) => writes.push(chunk) },
+    stderr: { write: (chunk) => writes.push(chunk) },
+  });
+
+  await cli.run(['network', '--json']);
+
+  assert.deepEqual(calls, ['network']);
+  const parsed = JSON.parse(writes.join(''));
+  assert.equal(parsed.modules.length, 1);
+  assert.equal(parsed.modules[0].id, 'network');
+});
+
+test('published cli entry accepts cac options for runtime command', async () => {
+  const result = await execFileAsync('node', ['./src/cli.js', 'runtime', '--json'], {
+    cwd: process.cwd(),
+  });
+
+  const parsed = JSON.parse(result.stdout);
+  assert.equal(parsed.modules.length, 1);
+  assert.equal(parsed.modules[0].id, 'runtime');
+});
