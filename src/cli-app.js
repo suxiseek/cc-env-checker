@@ -62,6 +62,15 @@ export function buildCli({
       const report = await createDoctorReport({
         modules: selectedModules,
         context: flags,
+        onProgress(event) {
+          if (flags.json) {
+            return;
+          }
+
+          if (event.type === 'module:start') {
+            stdout.write(`Running ${event.moduleId} checks...\n`);
+          }
+        },
       });
 
       const payload = flags.json || command === 'report'

@@ -44,9 +44,10 @@ test('doctor command runs every module and prints overall risk', async () => {
 
   await cli.run(['doctor']);
 
+  assert.match(writes.join(''), /Running network checks/i);
   assert.match(writes.join(''), /Overall environment risk: low/i);
-  assert.match(writes.join(''), /network/i);
-  assert.match(writes.join(''), /runtime/i);
+  assert.match(writes.join(''), /Modules checked: 4/i);
+  assert.match(writes.join(''), /Top findings/i);
 });
 
 test('network command only runs network module', async () => {

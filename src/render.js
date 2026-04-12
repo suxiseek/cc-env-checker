@@ -26,6 +26,19 @@ export function renderHumanReport(report, options = {}) {
 
   output += line(`Overall environment risk: ${report.overallRiskLevel}`);
   output += line(`Generated at: ${report.generatedAt}`);
+  output += line(
+    `Modules checked: ${report.summary.moduleCount} | Checks: ${report.summary.checkCount} | High: ${report.summary.highRiskCount} | Medium: ${report.summary.mediumRiskCount}`,
+  );
+  output += line();
+
+  output += line('Top findings:');
+  if (report.topFindings.length) {
+    for (const finding of report.topFindings.slice(0, 3)) {
+      output += line(`- ${finding.title}: ${finding.summary}`);
+    }
+  } else {
+    output += line('- No significant findings.');
+  }
   output += line();
 
   for (const module of report.modules) {
