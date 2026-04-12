@@ -2,13 +2,29 @@
   "name": "cc-env-checker",
   "version": "0.1.0",
   "description": "Claude Code environment risk checker CLI",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "cli",
+    "diagnostics",
+    "environment",
+    "network",
+    "npm-package"
+  ],
   "type": "module",
   "bin": {
     "cc-env-checker": "./src/cli.js"
   },
+  "files": [
+    "src",
+    "README.md",
+    "package.json"
+  ],
   "scripts": {
     "test": "node --test",
-    "start": "node ./src/cli.js"
+    "start": "node ./src/cli.js",
+    "doctor": "node ./src/cli.js doctor",
+    "pack:check": "npm pack --dry-run"
   },
   "engines": {
     "node": ">=20"
