@@ -105,6 +105,31 @@ function resolvePackageRoot(executablePath) {
   );
 }
 
+async function resolvePackageRoots(executablePath) {
+  const roots = [];
+  const pushUnique = (candidate) => {
+    if (candidate && !roots.includes(candidate)) {
+      roots.push(candidate);
+    }
+  };
+
+  pushUnique(resolvePackageRoot(executablePath));
+
+  try {
+    const realExecutablePath = await fs.realpath(executablePath);
+    const scopedPackageRoot = path.dirname(realExecutablePath);
+    pushUnique(scopedPackageRoot);
+
+    if (path.basename(scopedPackageRoot) === 'bin') {
+      pushUnique(path.resolve(scopedPackageRoot, '..'));
+    }
+  } catch {
+    // Fall back to the legacy derived package root when realpath is unavailable.
+  }
+
+  return roots;
+}
+
 async function collectInstallTextFiles(rootPath, { maxFiles = DEFAULT_INSTALL_MAX_FILES } = {}) {
   const selected = [];
   const queue = [rootPath];
@@ -146,25 +171,30 @@ async function collectInstallTextFiles(rootPath, { maxFiles = DEFAULT_INSTALL_MA
 }
 
 export async function defaultReadInstallText(executablePath) {
-  const packageRoot = resolvePackageRoot(executablePath);
+  const packageRoots = await resolvePackageRoots(executablePath);
+  let lastError = null;
 
-  try {
-    const selectedFiles = await collectInstallTextFiles(packageRoot);
-    const chunks = await Promise.all(
-      selectedFiles.map((filePath) => fs.readFile(filePath, 'utf8')),
-    );
+  for (const packageRoot of packageRoots) {
+    try {
+      const selectedFiles = await collectInstallTextFiles(packageRoot);
+      const chunks = await Promise.all(
+        selectedFiles.map((filePath) => fs.readFile(filePath, 'utf8')),
+      );
 
-    return {
-      ok: true,
-      text: chunks.join('\n'),
-    };
-  } catch (error) {
-    return {
-      ok: false,
-      code: error.code,
-      message: error.message,
-    };
+      return {
+        ok: true,
+        text: chunks.join('\n'),
+      };
+    } catch (error) {
+      lastError = error;
+    }
   }
+
+  return {
+    ok: false,
+    code: lastError?.code,
+    message: lastError?.message,
+  };
 }
 
 function createFailureChecks({ status, evidenceType, summaryKey, suggestionKey, details }) {

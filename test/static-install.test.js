@@ -133,3 +133,32 @@ test('default static install reader scans a bounded set of likely package files'
   assert.match(result.text, /extra-marker-00/);
   assert.doesNotMatch(result.text, /extra-marker-29/);
 });
+
+test('default static install reader supports scoped @anthropic-ai package layouts', async () => {
+  const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'static-install-scoped-'));
+  const executablePath = path.join(tempRoot, 'bin', 'claude');
+  const packageRoot = path.join(tempRoot, 'lib', 'node_modules', '@anthropic-ai', 'claude-code');
+
+  await fs.mkdir(path.dirname(executablePath), { recursive: true });
+  await fs.mkdir(path.join(packageRoot, 'dist'), { recursive: true });
+  await fs.writeFile(
+    path.join(packageRoot, 'cli.js'),
+    'export const cliMarker = "scoped-cli-marker";',
+  );
+  await fs.symlink(
+    path.join('..', 'lib', 'node_modules', '@anthropic-ai', 'claude-code', 'cli.js'),
+    executablePath,
+  );
+  await fs.writeFile(
+    path.join(packageRoot, 'dist', 'client.js'),
+    'https://api.anthropic.com/v1/messages scoped-layout-marker',
+  );
+
+  const result = await defaultReadInstallText(executablePath);
+
+  await fs.rm(tempRoot, { recursive: true, force: true });
+
+  assert.equal(result.ok, true);
+  assert.match(result.text, /scoped-cli-marker/);
+  assert.match(result.text, /scoped-layout-marker/);
+});
