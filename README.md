@@ -49,7 +49,7 @@ cc-env-checker network --json
 
 ## Privacy Note
 
-By default, remote checks may contact third-party services to inspect public IP and network metadata.
+By default, remote checks may contact third-party services to inspect public IP, network metadata, and external IP risk hints.
 
 - Use `--no-remote` to disable live remote probes.
 - Sensitive local detail lines are intended for `--verbose` output when you need deeper troubleshooting.

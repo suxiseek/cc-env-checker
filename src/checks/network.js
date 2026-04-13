@@ -1,12 +1,14 @@
 import {
   createCheckResult,
   fetchJson as defaultFetchJson,
+  fetchText as defaultFetchText,
   proxyEnvSnapshot as defaultProxyEnvSnapshot,
   resolveHost as defaultResolveHost,
 } from './helpers.js';
 
 const CONNECTIVITY_URL = 'https://api.ipify.org?format=json';
 const GEO_URL = 'https://ipapi.co/json/';
+const EXTERNAL_IP_SIGNAL_URL = 'https://ping0.cc/geo';
 const TARGET_HOSTS = ['api.anthropic.com', 'console.anthropic.com'];
 
 function createRemoteDisabledCheck(id, title, suggestion) {
@@ -116,6 +118,149 @@ async function checkEgressProfile(context, fetchJson) {
     summaryKey: 'check.network.egress.summary.pass',
     details,
     suggestionKey: 'check.network.egress.suggestion.pass',
+  });
+}
+
+function inferExternalIpRisk(signal) {
+  const normalizedRisk = String(signal.risk ?? signal.risk_level ?? '').toLowerCase();
+  const numericRiskScore = Number(signal.risk_score);
+  const strongFlags = [
+    Boolean(signal.is_proxy),
+    Boolean(signal.is_vpn),
+    Boolean(signal.is_datacenter),
+  ].filter(Boolean).length;
+
+  if (normalizedRisk === 'high' || Number.isFinite(numericRiskScore) && numericRiskScore >= 80 || strongFlags >= 2) {
+    return 'high';
+  }
+
+  if (
+    normalizedRisk === 'medium' ||
+    Number.isFinite(numericRiskScore) && numericRiskScore >= 40 ||
+    strongFlags === 1
+  ) {
+    return 'medium';
+  }
+
+  if (
+    normalizedRisk === 'low' ||
+    Number.isFinite(numericRiskScore) ||
+    signal.ip_type ||
+    signal.asn ||
+    signal.org
+  ) {
+    return 'low';
+  }
+
+  return 'unknown';
+}
+
+function parsePing0GeoText(text) {
+  const lines = String(text)
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  if (lines.length < 4) {
+    return null;
+  }
+
+  return {
+    ip: lines[0],
+    location: lines[1],
+    asn: lines[2],
+    org: lines[3],
+  };
+}
+
+async function checkExternalIpSignal(context, fetchJson, fetchText) {
+  if (!context.remote) {
+    return createRemoteDisabledCheck(
+      'network.external-ip-signal',
+      'check.network.externalIpSignal.title',
+      'check.network.externalIpSignal.suggestion.disabled',
+    );
+  }
+
+  const textResult = await fetchText(EXTERNAL_IP_SIGNAL_URL, context.timeoutMs);
+  if (textResult.ok) {
+    const parsed = parsePing0GeoText(textResult.text);
+    if (parsed) {
+      return createCheckResult({
+        id: 'network.external-ip-signal',
+        titleKey: 'check.network.externalIpSignal.title',
+        status: 'pass',
+        riskLevel: 'low',
+        evidenceType: 'observed',
+        source: 'remote',
+        summaryKey: 'check.network.externalIpSignal.summary.low',
+        details: [
+          `ip=${parsed.ip}`,
+          `location=${parsed.location}`,
+          `asn=${parsed.asn}`,
+          `org=${parsed.org}`,
+        ],
+        suggestionKey: 'check.network.externalIpSignal.suggestion.low',
+      });
+    }
+  }
+
+  const result = await fetchJson(EXTERNAL_IP_SIGNAL_URL, context.timeoutMs);
+  if (!result.ok || !result.data) {
+    return createCheckResult({
+      id: 'network.external-ip-signal',
+      titleKey: 'check.network.externalIpSignal.title',
+      status: 'warn',
+      riskLevel: 'unknown',
+      evidenceType: 'unknown',
+      source: 'remote',
+      summaryKey: 'check.network.externalIpSignal.summary.unavailable',
+      details: [
+        textResult.ok ? 'ping0 text format was incomplete' : (textResult.error ?? `status=${textResult.status}`),
+        result.error ?? `status=${result.status}`,
+      ],
+      suggestionKey: 'check.network.externalIpSignal.suggestion.unavailable',
+    });
+  }
+
+  const details = [];
+  for (const [key, value] of Object.entries({
+    risk: result.data.risk,
+    risk_score: result.data.risk_score,
+    is_proxy: result.data.is_proxy,
+    is_vpn: result.data.is_vpn,
+    is_datacenter: result.data.is_datacenter,
+    ip_type: result.data.ip_type,
+    asn: result.data.asn,
+    org: result.data.org,
+  })) {
+    if (value !== undefined && value !== null && value !== '') {
+      details.push(`${key}=${value}`);
+    }
+  }
+
+  const inferredRisk = inferExternalIpRisk(result.data);
+  const status = inferredRisk === 'low' ? 'pass' : 'warn';
+  const summaryKeyByRisk = {
+    low: 'check.network.externalIpSignal.summary.low',
+    medium: 'check.network.externalIpSignal.summary.medium',
+    high: 'check.network.externalIpSignal.summary.high',
+    unknown: 'check.network.externalIpSignal.summary.unavailable',
+  };
+
+  return createCheckResult({
+    id: 'network.external-ip-signal',
+    titleKey: 'check.network.externalIpSignal.title',
+    status,
+    riskLevel: inferredRisk,
+    evidenceType: inferredRisk === 'unknown' ? 'unknown' : 'inferred',
+    source: 'remote',
+    summaryKey: summaryKeyByRisk[inferredRisk],
+    details,
+    suggestionKey:
+      inferredRisk === 'low'
+        ? 'check.network.externalIpSignal.suggestion.low'
+        : 'check.network.externalIpSignal.suggestion.review',
   });
 }
 
@@ -275,6 +420,7 @@ function checkProxyConsistency(proxyEnvSnapshot) {
 
 export function createNetworkModule({
   fetchJson = defaultFetchJson,
+  fetchText = defaultFetchText,
   resolveHost = defaultResolveHost,
   proxyEnvSnapshot = defaultProxyEnvSnapshot,
 } = {}) {
@@ -285,6 +431,7 @@ export function createNetworkModule({
       return [
         await checkConnectivity(context, fetchJson),
         await checkEgressProfile(context, fetchJson),
+        await checkExternalIpSignal(context, fetchJson, fetchText),
         await checkDnsBaseline(resolveHost),
         await checkDnsFamily(resolveHost),
         checkProxyConsistency(proxyEnvSnapshot),

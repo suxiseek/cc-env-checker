@@ -123,3 +123,30 @@ export async function fetchJson(url, timeoutMs) {
     clearTimeout(timer);
   }
 }
+
+export async function fetchText(url, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        'user-agent': 'cc-env-checker/0.1.0',
+      },
+    });
+
+    return {
+      ok: response.ok,
+      status: response.status,
+      text: await response.text(),
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error.name === 'AbortError' ? 'request timed out' : error.message,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
