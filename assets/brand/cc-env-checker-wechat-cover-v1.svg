@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 383" fill="none">
+  <rect width="900" height="383" fill="#06171D"/>
+
+  <circle cx="702" cy="191" r="220" fill="#0A2A2F"/>
+  <circle cx="702" cy="191" r="182" fill="#092227"/>
+  <circle cx="702" cy="191" r="144" fill="#071A1F"/>
+
+  <g opacity="0.18" stroke="#7EFEEE" stroke-width="2" stroke-linecap="round">
+    <circle cx="702" cy="191" r="168"/>
+    <circle cx="702" cy="191" r="132"/>
+    <circle cx="702" cy="191" r="96"/>
+    <path d="M702 47V87"/>
+    <path d="M846 191H808"/>
+    <path d="M702 335V297"/>
+    <path d="M558 191H596"/>
+  </g>
+
+  <path d="M702 191L628 70A144 144 0 0 1 843 151Z" fill="#63FFF0" fill-opacity="0.16"/>
+  <path d="M615 83A158 158 0 0 1 855 176" stroke="#7DFEEF" stroke-width="16" stroke-linecap="round"/>
+  <path d="M596 242A158 158 0 0 1 620 96" stroke="#39E4D5" stroke-width="11" stroke-linecap="round"/>
+  <path d="M637 318A158 158 0 0 1 575 262" stroke="#20B7B7" stroke-width="11" stroke-linecap="round"/>
+
+  <circle cx="811" cy="92" r="9" fill="#A1FFF5"/>
+  <circle cx="583" cy="224" r="8" fill="#56F0DF"/>
+  <circle cx="640" cy="322" r="7" fill="#23D5C6"/>
+  <path d="M786 100L824 76" stroke="#8BFFF3" stroke-width="6" stroke-linecap="round"/>
+  <path d="M559 228L591 225" stroke="#49E8D8" stroke-width="6" stroke-linecap="round"/>
+  <path d="M631 341L645 314" stroke="#22D7C8" stroke-width="6" stroke-linecap="round"/>
+
+  <path d="M702 111L782 143V198C782 258 748 311 702 334C656 311 622 258 622 198V143L702 111Z" fill="#143A46" stroke="#90FFF4" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M702 148L743 166V195C743 234 724 265 702 283C680 265 661 234 661 195V166L702 148Z" fill="#0B2230" stroke="#84FFF1" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M702 166V258" stroke="#5DF7E8" stroke-width="7" stroke-linecap="round"/>
+  <path d="M681 208L702 186L724 206" stroke="#A0FFF6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M676 276H726" stroke="#2BD7C8" stroke-width="7" stroke-linecap="round"/>
+
+  <path d="M56 86H402" stroke="#18CDBE" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+  <path d="M56 299H312" stroke="#18CDBE" stroke-width="2" stroke-linecap="round" opacity="0.28"/>
+  <rect x="56" y="59" width="122" height="30" rx="15" fill="#0B2930" stroke="#1FD7C8"/>
+  <text x="80" y="79" fill="#87FFF3" font-size="15" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" letter-spacing="1">ENV AUDIT CLI</text>
+
+  <text x="56" y="150" fill="#F1FFFC" font-size="54" font-family="PingFang-SC-Semibold, Hiragino-Sans-GB-W6, Heiti-SC-Medium, STHeiti" letter-spacing="1">环境体检工具</text>
+  <text x="58" y="204" fill="#C7F8F1" font-size="24" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" letter-spacing="1">for Claude Code</text>
+  <text x="58" y="254" fill="#73FBEA" font-size="30" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" letter-spacing="2">cc-env-checker</text>
+  <text x="58" y="294" fill="#9EC9C4" font-size="18" font-family="PingFang-SC-Regular, Hiragino-Sans-GB-W3, Heiti-SC-Light, STHeiti" letter-spacing="0.5">快速检查运行环境、风险信号与关键配置状态</text>
+
+  <g opacity="0.14">
+    <rect x="56" y="321" width="388" height="1" fill="#6CFCEC"/>
+    <rect x="56" y="333" width="244" height="1" fill="#6CFCEC"/>
+    <rect x="56" y="345" width="320" height="1" fill="#6CFCEC"/>
+  </g>
+</svg>
