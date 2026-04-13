@@ -95,6 +95,15 @@ function localizeReport(report, t) {
   };
 }
 
+function formatSummaryEntries(entries) {
+  const pairs = Object.entries(entries ?? {});
+  if (!pairs.length) {
+    return 'none';
+  }
+
+  return pairs.map(([label, count]) => `${label}: ${count}`).join(', ');
+}
+
 function formatCheck(check, verbose, t) {
   const prefix = `${formatStatusSymbol(check.status)} ${check.title}`;
   let output = line(`${prefix}: ${check.summary}`);
@@ -135,6 +144,21 @@ export function renderHumanReport(report, options = {}) {
     output += line(`- ${t('ui.noFindings')}`);
   }
   output += line();
+
+  if (localized.coverageMatrix?.length) {
+    output += line(`${ANSI.bold}${t('ui.coverageMatrix')}:${ANSI.reset}`);
+    for (const row of localized.coverageMatrix.slice(0, 5)) {
+      output += line(`- ${row.title}: ${row.state}`);
+    }
+    output += line();
+  }
+
+  if (localized.evidenceSummary) {
+    output += line(`${ANSI.bold}${t('ui.evidenceSummary')}:${ANSI.reset}`);
+    output += line(`- ${t('ui.evidenceSources')}: ${formatSummaryEntries(localized.evidenceSummary.sources)}`);
+    output += line(`- ${t('ui.evidenceConfidence')}: ${formatSummaryEntries(localized.evidenceSummary.confidence)}`);
+    output += line();
+  }
 
   for (const module of localized.modules) {
     output += line(`${ANSI.bold}${module.title}${ANSI.reset} (${formatRiskLabel(module.riskLevel, t)})`);

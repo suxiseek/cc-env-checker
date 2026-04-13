@@ -6,7 +6,9 @@ import path from 'node:path';
 
 import {
   aggregateOverallRiskLevel,
+  buildCoverageMatrix,
   buildRecommendedActions,
+  summarizeEvidence,
   summarizeModule,
 } from '../src/report.js';
 import { renderHumanReport } from '../src/render.js';
@@ -97,6 +99,82 @@ test('buildRecommendedActions assigns priority labels from risk and status', () 
   ]);
 });
 
+test('summarizeEvidence counts evidence sources and confidence levels', () => {
+  const summary = summarizeEvidence([
+    { source: 'local-file', evidenceType: 'observed' },
+    { source: 'runtime-env', evidenceType: 'derived' },
+    { source: 'local-file', evidenceType: 'partial' },
+  ]);
+
+  assert.deepEqual(summary, {
+    sources: {
+      'local-file': 2,
+      'runtime-env': 1,
+    },
+    confidence: {
+      observed: 1,
+      derived: 1,
+      partial: 1,
+    },
+  });
+});
+
+test('buildCoverageMatrix maps claim groups to related checks and coverage states', () => {
+  const matrix = buildCoverageMatrix([
+    {
+      id: 'artifacts.identity-summary',
+      status: 'pass',
+      evidenceType: 'observed',
+      source: 'local-file',
+    },
+    {
+      id: 'fingerprint.environment-signals',
+      status: 'warn',
+      evidenceType: 'derived',
+      source: 'runtime-env',
+    },
+    {
+      id: 'static-install.endpoint-summary',
+      status: 'skip',
+      evidenceType: 'unverifiable',
+      source: 'static-install',
+    },
+  ]);
+
+  assert.deepEqual(matrix.find((row) => row.id === 'persistent-identifiers'), {
+    id: 'persistent-identifiers',
+    title: 'Persistent identifiers',
+    state: 'covered',
+    rationale: 'Mapped from 1 related checks',
+    evidenceSources: ['local-file'],
+    relatedCheckIds: ['artifacts.identity-summary'],
+  });
+  assert.deepEqual(matrix.find((row) => row.id === 'environment-fingerprinting'), {
+    id: 'environment-fingerprinting',
+    title: 'Environment fingerprint collection',
+    state: 'partial',
+    rationale: 'Mapped from 1 related checks',
+    evidenceSources: ['runtime-env'],
+    relatedCheckIds: ['fingerprint.environment-signals'],
+  });
+  assert.deepEqual(matrix.find((row) => row.id === 'telemetry-event-logging'), {
+    id: 'telemetry-event-logging',
+    title: 'Telemetry and event logging',
+    state: 'unverifiable',
+    rationale: 'Mapped from 1 related checks',
+    evidenceSources: ['static-install'],
+    relatedCheckIds: ['static-install.endpoint-summary'],
+  });
+  assert.deepEqual(matrix.find((row) => row.id === 'message-request-fingerprinting'), {
+    id: 'message-request-fingerprinting',
+    title: 'Message and request fingerprinting',
+    state: 'not_covered',
+    rationale: 'No local checks implemented yet',
+    evidenceSources: [],
+    relatedCheckIds: [],
+  });
+});
+
 test('renderHumanReport prints recommended actions with priority labels', () => {
   const translator = createTranslator('en');
   const output = renderHumanReport({
@@ -133,6 +211,60 @@ test('renderHumanReport prints recommended actions with priority labels', () => 
   assert.match(plain, /\[fix now\] Fix DNS now/i);
   assert.match(plain, /\[review soon\] Review PATH soon/i);
   assert.match(plain, /\[optional\] Optional review/i);
+});
+
+test('renderHumanReport prints coverage matrix and evidence summary sections', () => {
+  const translator = createTranslator('en');
+  const output = renderHumanReport({
+    generatedAt: '2026-04-12T00:00:00.000Z',
+    overallRiskLevel: 'medium',
+    articleModel: 'claude-code-client-risk-v1',
+    summary: {
+      moduleCount: 1,
+      checkCount: 2,
+      highRiskCount: 0,
+      mediumRiskCount: 1,
+    },
+    topFindings: [],
+    evidenceSummary: {
+      sources: {
+        'local-file': 1,
+        'runtime-env': 1,
+      },
+      confidence: {
+        observed: 1,
+        derived: 1,
+      },
+    },
+    coverageMatrix: [
+      {
+        id: 'persistent-identifiers',
+        title: 'Persistent identifiers',
+        state: 'covered',
+        rationale: 'Mapped from 1 related checks',
+        evidenceSources: ['local-file'],
+        relatedCheckIds: ['artifacts.identity-summary'],
+      },
+      {
+        id: 'environment-fingerprinting',
+        title: 'Environment fingerprint collection',
+        state: 'partial',
+        rationale: 'Mapped from 1 related checks',
+        evidenceSources: ['runtime-env'],
+        relatedCheckIds: ['fingerprint.environment-signals'],
+      },
+    ],
+    modules: [],
+    recommendedActions: [],
+  }, { t: translator.t, lang: 'en' });
+
+  const plain = output.replaceAll(STRIP_ANSI_PATTERN, '');
+  assert.match(plain, /Coverage matrix:/i);
+  assert.match(plain, /Persistent identifiers: covered/i);
+  assert.match(plain, /Environment fingerprint collection: partial/i);
+  assert.match(plain, /Evidence summary:/i);
+  assert.match(plain, /local-file: 1/i);
+  assert.match(plain, /runtime-env: 1/i);
 });
 
 test('renderHumanReport adds ansi colors and status symbols in human output', () => {

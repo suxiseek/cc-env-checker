@@ -69,3 +69,89 @@ test('createDoctorReport returns overall high when one module contains a high ri
     { type: 'module:finish', moduleId: 'runtime', title: 'runtime', riskLevel: 'high', status: 'fail' },
   ]);
 });
+
+test('createDoctorReport includes article model, evidence summary, and coverage matrix', async () => {
+  const modules = [
+    createStubModule('artifacts', [
+      {
+        id: 'artifacts.identity-summary',
+        title: 'Identity summary',
+        status: 'pass',
+        riskLevel: 'low',
+        evidenceType: 'observed',
+        source: 'local-file',
+        summary: 'Observed local identity artifacts',
+        details: [],
+        suggestion: 'None',
+      },
+      {
+        id: 'artifacts.telemetry-cache',
+        title: 'Telemetry cache',
+        status: 'warn',
+        riskLevel: 'medium',
+        evidenceType: 'partial',
+        source: 'local-file',
+        summary: 'Telemetry cache is present',
+        details: [],
+        suggestion: 'Review',
+      },
+    ]),
+    createStubModule('fingerprint', [
+      {
+        id: 'fingerprint.environment-signals',
+        title: 'Environment signals',
+        status: 'warn',
+        riskLevel: 'medium',
+        evidenceType: 'derived',
+        source: 'runtime-env',
+        summary: 'Derived environment signals are present',
+        details: [],
+        suggestion: 'Review',
+      },
+    ]),
+  ];
+
+  const report = await createDoctorReport({
+    modules,
+    context: {
+      verbose: false,
+      json: true,
+      remote: false,
+      timeoutMs: 1000,
+    },
+  });
+
+  assert.equal(report.articleModel, 'claude-code-client-risk-v1');
+  assert.deepEqual(report.evidenceSummary, {
+    sources: {
+      'local-file': 2,
+      'runtime-env': 1,
+    },
+    confidence: {
+      observed: 1,
+      partial: 1,
+      derived: 1,
+    },
+  });
+  assert.ok(Array.isArray(report.coverageMatrix));
+
+  const persistentIds = report.coverageMatrix.find((row) => row.id === 'persistent-identifiers');
+  assert.deepEqual(persistentIds, {
+    id: 'persistent-identifiers',
+    title: 'Persistent identifiers',
+    state: 'covered',
+    rationale: 'Mapped from 1 related checks',
+    evidenceSources: ['local-file'],
+    relatedCheckIds: ['artifacts.identity-summary'],
+  });
+
+  const telemetry = report.coverageMatrix.find((row) => row.id === 'telemetry-event-logging');
+  assert.deepEqual(telemetry, {
+    id: 'telemetry-event-logging',
+    title: 'Telemetry and event logging',
+    state: 'partial',
+    rationale: 'Mapped from 1 related checks',
+    evidenceSources: ['local-file'],
+    relatedCheckIds: ['artifacts.telemetry-cache'],
+  });
+});

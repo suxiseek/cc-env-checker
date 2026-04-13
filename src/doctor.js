@@ -1,4 +1,11 @@
-import { buildRecommendedActions, rankFindings, summarizeModule, aggregateOverallRiskLevel } from './report.js';
+import {
+  aggregateOverallRiskLevel,
+  buildCoverageMatrix,
+  buildRecommendedActions,
+  rankFindings,
+  summarizeEvidence,
+  summarizeModule,
+} from './report.js';
 
 export async function createDoctorReport({ modules, context, onProgress }) {
   const moduleReports = [];
@@ -48,6 +55,9 @@ export async function createDoctorReport({ modules, context, onProgress }) {
     modules: moduleReports,
     topFindings,
     recommendedActions: buildRecommendedActions(topFindings),
+    articleModel: 'claude-code-client-risk-v1',
+    evidenceSummary: summarizeEvidence(allChecks),
+    coverageMatrix: buildCoverageMatrix(allChecks),
     context: {
       remote: context.remote,
       timeoutMs: context.timeoutMs,

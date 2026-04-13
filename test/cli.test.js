@@ -109,3 +109,26 @@ test('published cli entry accepts cac options for runtime command', async () => 
   assert.equal(parsed.modules.length, 1);
   assert.equal(parsed.modules[0].id, 'runtime');
 });
+
+test('doctor json output includes additive evidence and coverage fields', async () => {
+  const writes = [];
+  const cli = buildCli({
+    modules: [createModule('runtime')],
+    stdout: { write: (chunk) => writes.push(chunk) },
+    stderr: { write: (chunk) => writes.push(chunk) },
+  });
+
+  await cli.run(['doctor', '--json']);
+
+  const parsed = JSON.parse(writes.join(''));
+  assert.equal(parsed.articleModel, 'claude-code-client-risk-v1');
+  assert.deepEqual(parsed.evidenceSummary, {
+    sources: {
+      local: 1,
+    },
+    confidence: {
+      observed: 1,
+    },
+  });
+  assert.ok(Array.isArray(parsed.coverageMatrix));
+});

@@ -1,5 +1,58 @@
 import { RISK_PRIORITY, STATUS_PRIORITY } from './types.js';
 
+const ARTICLE_MODEL = [
+  {
+    id: 'persistent-identifiers',
+    title: 'Persistent identifiers',
+    relatedCheckIds: ['artifacts.identity-summary'],
+  },
+  {
+    id: 'message-request-fingerprinting',
+    title: 'Message and request fingerprinting',
+    relatedCheckIds: ['static-install.header-summary'],
+  },
+  {
+    id: 'environment-fingerprinting',
+    title: 'Environment fingerprint collection',
+    relatedCheckIds: ['fingerprint.environment-signals', 'fingerprint.runtime-inventory'],
+  },
+  {
+    id: 'telemetry-event-logging',
+    title: 'Telemetry and event logging',
+    relatedCheckIds: ['artifacts.telemetry-cache', 'static-install.endpoint-summary'],
+  },
+  {
+    id: 'third-party-analytics-channels',
+    title: 'Third-party analytics channels',
+    relatedCheckIds: ['static-install.endpoint-summary'],
+  },
+  {
+    id: 'remote-policy-settings-control',
+    title: 'Remote policy and settings control',
+    relatedCheckIds: ['static-install.endpoint-summary'],
+  },
+  {
+    id: 'identity-linking-risk',
+    title: 'Identity-linking risk',
+    relatedCheckIds: ['artifacts.identity-summary', 'artifacts.credentials-file'],
+  },
+  {
+    id: 'rate-limit-abuse-signals',
+    title: 'Rate-limit abuse signals',
+    relatedCheckIds: ['static-install.header-summary'],
+  },
+  {
+    id: 'automation-abuse-signals',
+    title: 'Automation-abuse signals',
+    relatedCheckIds: ['fingerprint.environment-signals'],
+  },
+  {
+    id: 'client-tampering-signals',
+    title: 'Client-tampering signals',
+    relatedCheckIds: ['static-install.header-summary'],
+  },
+];
+
 function compareRisk(a, b) {
   return (RISK_PRIORITY[b.riskLevel] ?? 0) - (RISK_PRIORITY[a.riskLevel] ?? 0);
 }
@@ -63,4 +116,38 @@ export function buildRecommendedActions(findings, limit = 3) {
       ...(finding.suggestionKey ? { suggestionKey: finding.suggestionKey } : {}),
       ...(finding.messageParams ? { messageParams: finding.messageParams } : {}),
     }));
+}
+
+export function summarizeEvidence(results) {
+  return results.reduce((summary, result) => {
+    if (result.source) {
+      summary.sources[result.source] = (summary.sources[result.source] ?? 0) + 1;
+    }
+    if (result.evidenceType) {
+      summary.confidence[result.evidenceType] = (summary.confidence[result.evidenceType] ?? 0) + 1;
+    }
+    return summary;
+  }, { sources: {}, confidence: {} });
+}
+
+export function buildCoverageMatrix(results) {
+  return ARTICLE_MODEL.map((claim) => {
+    const related = results.filter((result) => claim.relatedCheckIds.includes(result.id));
+    const state = !related.length
+      ? 'not_covered'
+      : related.some((result) => result.evidenceType === 'unverifiable')
+        ? 'unverifiable'
+        : related.every((result) => result.status === 'pass')
+          ? 'covered'
+          : 'partial';
+
+    return {
+      id: claim.id,
+      title: claim.title,
+      state,
+      rationale: related.length ? `Mapped from ${related.length} related checks` : 'No local checks implemented yet',
+      evidenceSources: [...new Set(related.map((result) => result.source).filter(Boolean))],
+      relatedCheckIds: related.map((result) => result.id),
+    };
+  });
 }
