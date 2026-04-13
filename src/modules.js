@@ -4,6 +4,7 @@ import { fingerprintModule } from './checks/fingerprint.js';
 import { installModule } from './checks/install.js';
 import { networkModule } from './checks/network.js';
 import { runtimeModule } from './checks/runtime.js';
+import { staticInstallModule } from './checks/static-install.js';
 
 export const defaultModules = [
   networkModule,
@@ -12,6 +13,7 @@ export const defaultModules = [
   configModule,
   artifactsModule,
   fingerprintModule,
+  staticInstallModule,
 ];
 
 export function selectModules(modules, targetId) {
