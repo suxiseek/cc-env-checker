@@ -119,13 +119,13 @@ function buildCredentialsDetails({
       errorDetails.push(`statError=${mtimeResult.code}`);
     }
     if (errorDetails.length) {
-      return [`path=${credentialsPath}`, ...errorDetails];
+      return [credentialsPath, ...errorDetails];
     }
 
-    return [`path=${credentialsPath}`, 'credentials-file=absent'];
+    return [credentialsPath, 'credentials-file=absent'];
   }
 
-  const details = [`path=${credentialsPath}`, 'credentials-file=present'];
+  const details = [credentialsPath, 'credentials-file=present'];
   const mtimeDetail = buildMtimeDetail(mtimeResult);
   if (mtimeDetail) {
     details.push(mtimeDetail);

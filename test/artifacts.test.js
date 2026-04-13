@@ -114,6 +114,7 @@ test('artifacts module summarizes identity and local artifacts without leaking r
   assert.equal(credentials.evidenceType, 'observed');
   assert.match(credentials.details.join('\n'), /credentials-file=present/);
   assert.match(credentials.details.join('\n'), /path=~\/\.claude\/\.credentials\.json/);
+  assert.doesNotMatch(credentials.details.join('\n'), /path=path=/);
   assert.match(credentials.details.join('\n'), /mtime=2026-04-13T00:30:00\.000Z/);
   assert.doesNotMatch(credentials.details.join('\n'), /\/tmp\/home/);
   assert.doesNotMatch(credentials.details.join('\n'), /super-secret-access-token|super-secret-refresh-token/);
@@ -165,6 +166,7 @@ test('artifacts module warns on credential probe failures instead of treating th
   assert.equal(credentials.riskLevel, 'high');
   assert.equal(credentials.evidenceType, 'partial');
   assert.match(credentials.details.join('\n'), /path=~\/\.claude\/\.credentials\.json/);
+  assert.doesNotMatch(credentials.details.join('\n'), /path=path=/);
   assert.match(credentials.details.join('\n'), /readError=EACCES/);
   assert.match(credentials.details.join('\n'), /statError=EACCES/);
   assert.doesNotMatch(credentials.details.join('\n'), /credentials-file=absent/);

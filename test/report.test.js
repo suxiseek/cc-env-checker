@@ -144,7 +144,9 @@ test('buildCoverageMatrix maps claim groups to related checks and coverage state
   assert.deepEqual(matrix.find((row) => row.id === 'persistent-identifiers'), {
     id: 'persistent-identifiers',
     title: 'Persistent identifiers',
+    titleKey: 'coverage.persistent-identifiers.title',
     state: 'covered',
+    stateKey: 'coverage.state.covered',
     rationale: 'Mapped from 1 related checks',
     evidenceSources: ['local-file'],
     relatedCheckIds: ['artifacts.identity-summary'],
@@ -152,7 +154,9 @@ test('buildCoverageMatrix maps claim groups to related checks and coverage state
   assert.deepEqual(matrix.find((row) => row.id === 'environment-fingerprinting'), {
     id: 'environment-fingerprinting',
     title: 'Environment fingerprint collection',
+    titleKey: 'coverage.environment-fingerprinting.title',
     state: 'partial',
+    stateKey: 'coverage.state.partial',
     rationale: 'Mapped from 1 related checks',
     evidenceSources: ['runtime-env'],
     relatedCheckIds: ['fingerprint.environment-signals'],
@@ -160,7 +164,9 @@ test('buildCoverageMatrix maps claim groups to related checks and coverage state
   assert.deepEqual(matrix.find((row) => row.id === 'telemetry-event-logging'), {
     id: 'telemetry-event-logging',
     title: 'Telemetry and event logging',
+    titleKey: 'coverage.telemetry-event-logging.title',
     state: 'unverifiable',
+    stateKey: 'coverage.state.unverifiable',
     rationale: 'Mapped from 1 related checks',
     evidenceSources: ['static-install'],
     relatedCheckIds: ['static-install.endpoint-summary'],
@@ -168,7 +174,9 @@ test('buildCoverageMatrix maps claim groups to related checks and coverage state
   assert.deepEqual(matrix.find((row) => row.id === 'message-request-fingerprinting'), {
     id: 'message-request-fingerprinting',
     title: 'Message and request fingerprinting',
+    titleKey: 'coverage.message-request-fingerprinting.title',
     state: 'not_covered',
+    stateKey: 'coverage.state.not_covered',
     rationale: 'No local checks implemented yet',
     evidenceSources: [],
     relatedCheckIds: [],
@@ -265,6 +273,54 @@ test('renderHumanReport prints coverage matrix and evidence summary sections', (
   assert.match(plain, /Evidence summary:/i);
   assert.match(plain, /local-file: 1/i);
   assert.match(plain, /runtime-env: 1/i);
+});
+
+test('renderHumanReport localizes coverage matrix rows in zh-CN output', () => {
+  const translator = createTranslator('zh-CN');
+  const output = renderHumanReport({
+    generatedAt: '2026-04-12T00:00:00.000Z',
+    overallRiskLevel: 'medium',
+    articleModel: 'claude-code-client-risk-v1',
+    summary: {
+      moduleCount: 1,
+      checkCount: 1,
+      highRiskCount: 0,
+      mediumRiskCount: 1,
+    },
+    topFindings: [],
+    evidenceSummary: {
+      sources: {
+        'local-file': 1,
+      },
+      confidence: {
+        observed: 1,
+      },
+    },
+    coverageMatrix: [
+      {
+        id: 'persistent-identifiers',
+        title: 'Persistent identifiers',
+        state: 'covered',
+        rationale: 'Mapped from 1 related checks',
+        evidenceSources: ['local-file'],
+        relatedCheckIds: ['artifacts.identity-summary'],
+      },
+      {
+        id: 'telemetry-event-logging',
+        title: 'Telemetry and event logging',
+        state: 'partial',
+        rationale: 'Mapped from 1 related checks',
+        evidenceSources: ['static-install'],
+        relatedCheckIds: ['static-install.endpoint-summary'],
+      },
+    ],
+    modules: [],
+    recommendedActions: [],
+  }, { t: translator.t, lang: 'zh-CN' });
+
+  const plain = output.replaceAll(STRIP_ANSI_PATTERN, '');
+  assert.match(plain, /持久化标识: 已覆盖/);
+  assert.match(plain, /遥测与事件日志: 部分覆盖/);
 });
 
 test('renderHumanReport adds ansi colors and status symbols in human output', () => {

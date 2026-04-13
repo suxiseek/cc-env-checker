@@ -4,51 +4,61 @@ const ARTICLE_MODEL = [
   {
     id: 'persistent-identifiers',
     title: 'Persistent identifiers',
+    titleKey: 'coverage.persistent-identifiers.title',
     relatedCheckIds: ['artifacts.identity-summary'],
   },
   {
     id: 'message-request-fingerprinting',
     title: 'Message and request fingerprinting',
+    titleKey: 'coverage.message-request-fingerprinting.title',
     relatedCheckIds: ['static-install.header-summary'],
   },
   {
     id: 'environment-fingerprinting',
     title: 'Environment fingerprint collection',
+    titleKey: 'coverage.environment-fingerprinting.title',
     relatedCheckIds: ['fingerprint.environment-signals', 'fingerprint.runtime-inventory'],
   },
   {
     id: 'telemetry-event-logging',
     title: 'Telemetry and event logging',
+    titleKey: 'coverage.telemetry-event-logging.title',
     relatedCheckIds: ['artifacts.telemetry-cache', 'static-install.endpoint-summary'],
   },
   {
     id: 'third-party-analytics-channels',
     title: 'Third-party analytics channels',
+    titleKey: 'coverage.third-party-analytics-channels.title',
     relatedCheckIds: ['static-install.endpoint-summary'],
   },
   {
     id: 'remote-policy-settings-control',
     title: 'Remote policy and settings control',
+    titleKey: 'coverage.remote-policy-settings-control.title',
     relatedCheckIds: ['static-install.endpoint-summary'],
   },
   {
     id: 'identity-linking-risk',
     title: 'Identity-linking risk',
+    titleKey: 'coverage.identity-linking-risk.title',
     relatedCheckIds: ['artifacts.identity-summary', 'artifacts.credentials-file'],
   },
   {
     id: 'rate-limit-abuse-signals',
     title: 'Rate-limit abuse signals',
+    titleKey: 'coverage.rate-limit-abuse-signals.title',
     relatedCheckIds: ['static-install.header-summary'],
   },
   {
     id: 'automation-abuse-signals',
     title: 'Automation-abuse signals',
+    titleKey: 'coverage.automation-abuse-signals.title',
     relatedCheckIds: ['fingerprint.environment-signals'],
   },
   {
     id: 'client-tampering-signals',
     title: 'Client-tampering signals',
+    titleKey: 'coverage.client-tampering-signals.title',
     relatedCheckIds: ['static-install.header-summary'],
   },
 ];
@@ -144,7 +154,9 @@ export function buildCoverageMatrix(results) {
     return {
       id: claim.id,
       title: claim.title,
+      titleKey: claim.titleKey,
       state,
+      stateKey: `coverage.state.${state}`,
       rationale: related.length ? `Mapped from ${related.length} related checks` : 'No local checks implemented yet',
       evidenceSources: [...new Set(related.map((result) => result.source).filter(Boolean))],
       relatedCheckIds: related.map((result) => result.id),

@@ -3,6 +3,11 @@ import { createTranslator, resolveLocale } from './i18n.js';
 import { defaultModules, selectModules } from './modules.js';
 import { renderHumanReport, renderJsonReport } from './render.js';
 
+function toModuleTitleKey(moduleId) {
+  const normalized = String(moduleId).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+  return `module.${normalized}`;
+}
+
 function normalizeArgs(argv) {
   const flags = {
     verbose: false,
@@ -80,7 +85,10 @@ export function buildCli({
           }
 
           if (event.type === 'module:start') {
-            stdout.write(`${translator.t('ui.progress.runningChecks', { moduleId: translator.t(`module.${event.moduleId}`) })}\n`);
+            const moduleLabel = event.titleKey
+              ? translator.t(event.titleKey)
+              : translator.t(toModuleTitleKey(event.moduleId));
+            stdout.write(`${translator.t('ui.progress.runningChecks', { moduleId: moduleLabel })}\n`);
           }
         },
       });

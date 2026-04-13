@@ -82,6 +82,11 @@ function localizeCheck(check, t) {
 function localizeReport(report, t) {
   return {
     ...report,
+    coverageMatrix: (report.coverageMatrix ?? []).map((row) => ({
+      ...row,
+      title: localizeMessage(row.titleKey ?? `coverage.${row.id}.title`, row.title, {}, t),
+      state: localizeMessage(row.stateKey ?? `coverage.state.${row.state}`, row.state, {}, t),
+    })),
     modules: report.modules.map((module) => ({
       ...module,
       title: localizeMessage(module.titleKey, module.title, {}, t),

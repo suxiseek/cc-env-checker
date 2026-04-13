@@ -139,7 +139,9 @@ test('createDoctorReport includes article model, evidence summary, and coverage 
   assert.deepEqual(persistentIds, {
     id: 'persistent-identifiers',
     title: 'Persistent identifiers',
+    titleKey: 'coverage.persistent-identifiers.title',
     state: 'covered',
+    stateKey: 'coverage.state.covered',
     rationale: 'Mapped from 1 related checks',
     evidenceSources: ['local-file'],
     relatedCheckIds: ['artifacts.identity-summary'],
@@ -149,7 +151,9 @@ test('createDoctorReport includes article model, evidence summary, and coverage 
   assert.deepEqual(telemetry, {
     id: 'telemetry-event-logging',
     title: 'Telemetry and event logging',
+    titleKey: 'coverage.telemetry-event-logging.title',
     state: 'partial',
+    stateKey: 'coverage.state.partial',
     rationale: 'Mapped from 1 related checks',
     evidenceSources: ['local-file'],
     relatedCheckIds: ['artifacts.telemetry-cache'],
