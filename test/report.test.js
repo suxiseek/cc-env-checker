@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { constants as fsConstants } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 import {
   aggregateOverallRiskLevel,
@@ -8,6 +11,11 @@ import {
 } from '../src/report.js';
 import { renderHumanReport } from '../src/render.js';
 import { createTranslator } from '../src/i18n.js';
+import {
+  extractMatches,
+  resolveExecutable,
+  safeReadJson,
+} from '../src/checks/helpers.js';
 
 const STRIP_ANSI_PATTERN = /\u001b\[[0-9;]*m/g;
 
@@ -234,4 +242,135 @@ test('renderHumanReport hides sensitive detail lines unless verbose is enabled',
 
   assert.doesNotMatch(normal, /hostname=|path=/);
   assert.match(verbose, /hostname=|path=/);
+});
+
+test('aggregateOverallRiskLevel returns medium for low and medium results', () => {
+  const results = [
+    { riskLevel: 'low' },
+    { riskLevel: 'medium' },
+  ];
+
+  assert.equal(aggregateOverallRiskLevel(results), 'medium');
+});
+
+test('helper primitives resolve Windows executable candidates and keep literal string matches', async () => {
+  const attempts = [];
+  const access = async (candidate) => {
+    attempts.push(candidate);
+
+    if (candidate === 'C:\\bin\\node.exe') {
+      return;
+    }
+
+    throw Object.assign(new Error('missing'), { code: 'ENOENT' });
+  };
+
+  const explicit = await resolveExecutable('node.exe', {
+    access,
+    platform: 'win32',
+    env: {
+      PATH: 'C:\\bin',
+      PATHEXT: '.EXE;.CMD',
+    },
+  });
+
+  assert.equal(explicit.ok, true);
+  assert.equal(explicit.path, 'C:\\bin\\node.exe');
+  assert.ok(attempts.includes('C:\\bin\\node.exe'));
+  assert.ok(!attempts.some((candidate) => candidate.endsWith('.exe.exe')));
+
+  attempts.length = 0;
+  const extensionless = await resolveExecutable('node', {
+    access,
+    platform: 'win32',
+    env: {
+      PATH: 'C:\\bin',
+      PATHEXT: '.EXE;.CMD',
+    },
+  });
+
+  assert.equal(extensionless.ok, true);
+  assert.equal(extensionless.path, 'C:\\bin\\node.exe');
+  assert.ok(!attempts.some((candidate) => candidate.endsWith('.exe.exe')));
+
+  assert.deepEqual(
+    extractMatches('a.c a*c (abc)', ['a.c', 'a*c', '(abc)']),
+    ['(abc)', 'a*c', 'a.c'],
+  );
+});
+
+test('resolveExecutable uses X_OK on posix and skips PATH for explicit paths', async () => {
+  const calls = [];
+  const access = async (candidate, mode) => {
+    calls.push({ candidate, mode });
+
+    if (candidate === '/tmp/tool') {
+      return;
+    }
+
+    throw Object.assign(new Error('missing'), { code: 'ENOENT' });
+  };
+
+  const posixResult = await resolveExecutable('tool', {
+    access,
+    platform: 'linux',
+    env: { PATH: '/tmp' },
+  });
+
+  assert.equal(posixResult.ok, true);
+  assert.equal(calls[0].candidate, '/tmp/tool');
+  assert.equal(calls[0].mode, fsConstants.X_OK);
+
+  calls.length = 0;
+  const explicitPathResult = await resolveExecutable('./tool', {
+    access,
+    platform: 'linux',
+    env: { PATH: '/tmp' },
+  });
+
+  assert.equal(explicitPathResult.ok, false);
+  assert.deepEqual(
+    calls.map((call) => call.candidate),
+    ['./tool'],
+  );
+});
+
+test('resolveExecutable uses PATHEXT for explicit win32 paths without extension', async () => {
+  const calls = [];
+  const access = async (candidate) => {
+    calls.push(candidate);
+
+    if (candidate === './tool.exe' || candidate === 'C:\\bin\\tool.exe') {
+      return;
+    }
+
+    throw Object.assign(new Error('missing'), { code: 'ENOENT' });
+  };
+
+  const relativeDot = await resolveExecutable('./tool', {
+    access,
+    platform: 'win32',
+    env: { PATH: 'C:\\bin', PATHEXT: '.EXE;.CMD' },
+  });
+
+  assert.equal(relativeDot.ok, true);
+  assert.deepEqual(calls, ['./tool', './tool.exe']);
+
+  calls.length = 0;
+  const absolutePath = await resolveExecutable('C:\\bin\\tool', {
+    access,
+    platform: 'win32',
+    env: { PATH: 'C:\\other', PATHEXT: '.EXE;.CMD' },
+  });
+
+  assert.equal(absolutePath.ok, true);
+  assert.deepEqual(calls, ['C:\\bin\\tool', 'C:\\bin\\tool.exe']);
+  assert.ok(!calls.some((candidate) => candidate.startsWith('C:\\other')));
+});
+
+test('safeReadJson returns an error for a missing file', async () => {
+  const result = await safeReadJson(path.join(os.tmpdir(), `cc-env-checker-missing-${Date.now()}.json`));
+
+  assert.equal(result.ok, false);
+  assert.equal(result.code, 'ENOENT');
 });
