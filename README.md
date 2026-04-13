@@ -4,6 +4,8 @@
 
 It supports localized output, defaults to system language detection, and currently supports `zh-CN` and `en`.
 
+It now covers both environment-health checks and client-side evidence mapping for Claude Code artifacts, observable fingerprint signals, and static install indicators.
+
 ## Install
 
 ```bash
@@ -25,6 +27,9 @@ cc-env-checker network
 cc-env-checker runtime
 cc-env-checker install
 cc-env-checker config
+cc-env-checker artifacts
+cc-env-checker fingerprint
+cc-env-checker static-install
 cc-env-checker report --json
 ```
 
@@ -35,7 +40,23 @@ cc-env-checker doctor
 cc-env-checker doctor --lang zh-CN
 cc-env-checker doctor --lang en --verbose
 cc-env-checker network --json
+cc-env-checker report --json
 ```
+
+## Coverage Areas
+
+- Local Claude artifacts: `~/.claude.json`, telemetry cache, projects history, credentials-file presence
+- Observable fingerprint signals: CI, SSH, tmux/screen, TTY, IDE hints, runtime inventory, coarse git remote transport summary
+- Static install indicators: observable endpoint groups, header groups, and event-name groups from the local Claude installation
+- Article mapping: additive coverage matrix and evidence summary in both human and JSON output
+
+## Output Schema Additions
+
+`report --json` and `doctor --json` now include:
+
+- `articleModel`: stable identifier for the current claim-mapping model
+- `evidenceSummary`: counts grouped by evidence source and evidence confidence
+- `coverageMatrix`: per-claim coverage rows with `state`, `rationale`, `evidenceSources`, and `relatedCheckIds`
 
 ## Options
 
