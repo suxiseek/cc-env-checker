@@ -13,7 +13,7 @@
   ],
   "type": "module",
   "bin": {
-    "cc-env-checker": "./src/cli.js"
+    "cc-env-checker": "src/cli.js"
   },
   "files": [
     "src",
