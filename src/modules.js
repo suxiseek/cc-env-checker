@@ -1,3 +1,4 @@
+import { artifactsModule } from './checks/artifacts.js';
 import { configModule } from './checks/config.js';
 import { installModule } from './checks/install.js';
 import { networkModule } from './checks/network.js';
@@ -8,6 +9,7 @@ export const defaultModules = [
   runtimeModule,
   installModule,
   configModule,
+  artifactsModule,
 ];
 
 export function selectModules(modules, targetId) {
